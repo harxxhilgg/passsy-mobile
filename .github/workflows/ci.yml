@@ -1,0 +1,148 @@
+name: CI Quality Gate
+
+on:
+  pull_request:
+    branches: [master, development]
+  push:
+    branches: [master, development]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    name: "Format, Typecheck & Lint"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Cache Bun Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Prettier Format Check
+        id: format
+        continue-on-error: true
+        run: bun run format:check
+
+      - name: TypeScript Typecheck
+        id: typecheck
+        continue-on-error: true
+        run: bun run typecheck
+
+      - name: ESLint Check
+        id: lint
+        continue-on-error: true
+        run: bun run lint
+
+      - name: Post Quality Report
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          FORMAT: ${{ steps.format.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+        with:
+          script: |
+            const checks = [
+              ["Prettier Format Check", process.env.FORMAT],
+              ["TypeScript Typecheck", process.env.TYPECHECK],
+              ["ESLint", process.env.LINT]
+            ];
+
+            const allPassed = checks.every(
+              ([, result]) => result === "success"
+            );
+
+            const icon = (result) => {
+              switch (result) {
+                case "success": return "✅";
+                case "failure": return "❌";
+                case "cancelled": return "⚪";
+                default: return "⚠️";
+              }
+            };
+
+            const marker = "<!-- ci-quality-gate-report -->";
+
+            const body = [
+              marker,
+              "## CI Quality Report",
+              "",
+              ...checks.map(
+                ([name, result]) =>
+                  `- ${icon(result)} **${name}:** ${result || "not run"}`
+              ),
+              "",
+              "---",
+              allPassed
+                ? "### ✅ All quality checks passed!"
+                : "### ❌ Some quality checks failed.",
+              "",
+              `[View workflow run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})`,
+              "",
+              `<sub>Commit: \`${context.sha.slice(0, 7)}\` · Automated by GitHub Actions</sub>`
+            ].join("\n");
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number }
+            );
+
+            const existingComment = comments.find(
+              comment => comment.body?.includes(marker)
+            );
+
+            if (existingComment) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existingComment.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body
+              });
+            }
+
+      - name: Quality Gate
+        if: always()
+        env:
+          FORMAT: ${{ steps.format.outcome }}
+          TYPECHECK: ${{ steps.typecheck.outcome }}
+          LINT: ${{ steps.lint.outcome }}
+        run: |
+          if [[ "$FORMAT" != "success" ||
+                "$TYPECHECK" != "success" ||
+                "$LINT" != "success" ]]; then
+            echo "Quality gate failed!"
+            exit 1
+          fi
+
+          echo "All quality checks passed!"
