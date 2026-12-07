@@ -16,12 +16,12 @@ bun start
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `bun start` | Start the Expo dev server |
-| `bun run android` | Run on Android |
-| `bun run ios` | Run on iOS |
-| `bun run lint` | Run ESLint |
-| `bun run typecheck` | Run TypeScript typechecking |
-| `bun run format` | Format code with Prettier |
-| `bun run format:check` | Check formatting |
+| Command                | Description                 |
+| ---------------------- | --------------------------- |
+| `bun start`            | Start the Expo dev server   |
+| `bun run android`      | Run on Android              |
+| `bun run ios`          | Run on iOS                  |
+| `bun run lint`         | Run ESLint                  |
+| `bun run typecheck`    | Run TypeScript typechecking |
+| `bun run format`       | Format code with Prettier   |
+| `bun run format:check` | Check formatting            |
