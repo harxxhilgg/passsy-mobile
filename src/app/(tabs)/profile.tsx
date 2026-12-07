@@ -33,7 +33,7 @@ export default function ProfileScreen() {
             onPress={() => handleToggleTheme(!isDark)}
           >
             <View className="flex-1 gap-1">
-              <Text className="text-lg font-semibold text-foreground">App theme</Text>
+              <Text className="text-lg font-semibold text-foreground">Apperance</Text>
 
               <Text className="text-sm text-muted-foreground">
                 Switch between light and dark mode
