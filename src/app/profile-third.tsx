@@ -93,12 +93,10 @@ export default function PlaygroundTwoScreen() {
       scrollEventThrottle={16}
     >
       <Animated.View style={heroTitleStyle} className="pb-1">
-        <Text className="text-2xl font-semibold tracking-tight text-foreground">
-          Profile Third
-        </Text>
+        <Text className="text-2xl font-semibold tracking-tight text-foreground">Profile Third</Text>
       </Animated.View>
 
-      <Card className="gap-8 rounded-3xl border-border/30 bg-transparent mt-4 p-5">
+      <Card className="mt-4 gap-8 rounded-3xl border-border/30 bg-transparent p-5">
         <View className="flex-row items-center justify-center gap-2">
           <NumberFlow
             value={count}
