@@ -17,10 +17,7 @@ export function SettingsAccountList({ email, appVersion }: SettingsAccountListPr
   return (
     <View className="gap-6 pt-2">
       <SettingsSection title="Account">
-        <ListItem
-          colors={{ containerColor: colors.surfaceContainer }}
-          modifiers={[fillMaxWidth()]}
-        >
+        <ListItem colors={{ containerColor: colors.surfaceContainer }} modifiers={[fillMaxWidth()]}>
           <ListItem.LeadingContent>
             <RNHostView matchContents>
               <ShieldCheck size={20} color={colors.onSurfaceVariant} />
@@ -38,10 +35,7 @@ export function SettingsAccountList({ email, appVersion }: SettingsAccountListPr
       </SettingsSection>
 
       <SettingsSection title="App Info">
-        <ListItem
-          colors={{ containerColor: colors.surfaceContainer }}
-          modifiers={[fillMaxWidth()]}
-        >
+        <ListItem colors={{ containerColor: colors.surfaceContainer }} modifiers={[fillMaxWidth()]}>
           <ListItem.LeadingContent>
             <RNHostView matchContents>
               <Info size={20} color={colors.onSurfaceVariant} />

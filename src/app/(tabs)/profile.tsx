@@ -10,10 +10,7 @@ export default function ProfileScreen() {
   const user = useAuthStore((state) => state.user);
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      className="pt-2"
-    >
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} className="pt-2">
       <ProfileHeader user={user} />
 
       <ProfileMenu />

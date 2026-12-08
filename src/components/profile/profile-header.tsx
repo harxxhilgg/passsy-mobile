@@ -41,10 +41,7 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
           style={{ backgroundColor: colors.secondaryContainer }}
           className="h-14 w-14 items-center justify-center rounded-full"
         >
-          <Text
-            style={{ color: colors.onSecondaryContainer }}
-            className="text-lg font-bold"
-          >
+          <Text style={{ color: colors.onSecondaryContainer }} className="text-lg font-bold">
             {getInitials(user?.name ?? null, user?.email ?? null)}
           </Text>
         </View>
@@ -72,11 +69,7 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
           </View>
         </View>
 
-        <Text
-          numberOfLines={1}
-          style={{ color: colors.onSurfaceVariant }}
-          className="text-sm"
-        >
+        <Text numberOfLines={1} style={{ color: colors.onSurfaceVariant }} className="text-sm">
           {displayEmail}
         </Text>
       </View>

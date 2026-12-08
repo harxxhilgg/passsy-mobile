@@ -1,9 +1,4 @@
-import {
-  AlertDialog,
-  Host,
-  Text as ComposeText,
-  TextButton,
-} from "@expo/ui/jetpack-compose";
+import { AlertDialog, Host, Text as ComposeText, TextButton } from "@expo/ui/jetpack-compose";
 import { View } from "react-native";
 
 import { useAppColors } from "@/hooks/use-app-colors";
@@ -15,23 +10,14 @@ interface LogoutDialogProps {
   onDismiss: () => void;
 }
 
-export function LogoutDialog({
-  visible,
-  isLoggingOut,
-  onConfirm,
-  onDismiss,
-}: LogoutDialogProps) {
+export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: LogoutDialogProps) {
   const { isDark, seedColor, colors } = useAppColors();
 
   if (!visible) return null;
 
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", width: 0, height: 0 }}>
-      <Host
-        matchContents
-        colorScheme={isDark ? "dark" : "light"}
-        seedColor={seedColor}
-      >
+      <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
         <AlertDialog
           onDismissRequest={() => {
             if (!isLoggingOut) onDismiss();

@@ -35,9 +35,7 @@ export default function SettingsScreen() {
     } catch (error) {
       setShowLogoutDialog(false);
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Failed to log out. Please try again.",
+        error instanceof Error ? error.message : "Failed to log out. Please try again.",
       );
     } finally {
       setIsLoggingOut(false);
@@ -60,10 +58,7 @@ export default function SettingsScreen() {
         ) : null}
       </View>
 
-      <LogoutButton
-        isLoggingOut={isLoggingOut}
-        onPress={() => setShowLogoutDialog(true)}
-      />
+      <LogoutButton isLoggingOut={isLoggingOut} onPress={() => setShowLogoutDialog(true)} />
 
       <LogoutDialog
         visible={showLogoutDialog}

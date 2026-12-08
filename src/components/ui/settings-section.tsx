@@ -16,10 +16,7 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
 
   return (
     <View className="px-4">
-      <Text
-        style={{ color: colors.onBackground }}
-        className="mb-2.5 px-1 text-sm font-semibold"
-      >
+      <Text style={{ color: colors.onBackground }} className="mb-2.5 px-1 text-sm font-semibold">
         {title}
       </Text>
 

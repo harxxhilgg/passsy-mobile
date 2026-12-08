@@ -24,10 +24,7 @@ export default function AppearanceScreen() {
   };
 
   return (
-    <SafeAreaView
-      edges={["bottom"]}
-      style={{ flex: 1, backgroundColor: colors.background }}
-    >
+    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.background }}>
       <AppearanceList
         themeMode={themeMode}
         onSelectTheme={handleSelectTheme}

@@ -22,10 +22,7 @@ export function LandingHeader() {
         </Text>
       </View>
 
-      <Text
-        style={{ color: colors.onSurfaceVariant }}
-        className="font-mono text-xs font-medium"
-      >
+      <Text style={{ color: colors.onSurfaceVariant }} className="font-mono text-xs font-medium">
         mobile
       </Text>
     </View>

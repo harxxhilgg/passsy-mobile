@@ -59,10 +59,7 @@ export function AppearanceList({
               </ListItem.HeadlineContent>
 
               <ListItem.TrailingContent>
-                <RadioButton
-                  selected={themeMode === value}
-                  onClick={() => onSelectTheme(value)}
-                />
+                <RadioButton selected={themeMode === value} onClick={() => onSelectTheme(value)} />
               </ListItem.TrailingContent>
             </ListItem>
           </Fragment>
@@ -72,10 +69,7 @@ export function AppearanceList({
       <SettingsSection title="Colors">
         <ListItem
           colors={{ containerColor: colors.surfaceContainer }}
-          modifiers={[
-            fillMaxWidth(),
-            clickable(() => onToggleDynamicColors(!useDynamicColors)),
-          ]}
+          modifiers={[fillMaxWidth(), clickable(() => onToggleDynamicColors(!useDynamicColors))]}
         >
           <ListItem.LeadingContent>
             <RNHostView matchContents>

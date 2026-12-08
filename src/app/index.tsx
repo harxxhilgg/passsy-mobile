@@ -28,9 +28,7 @@ export default function LandingScreen() {
       }
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : "Unable to sign in with Google. Please try again.";
+        error instanceof Error ? error.message : "Unable to sign in with Google. Please try again.";
       setErrorMessage(message);
     } finally {
       setIsSigningIn(false);
