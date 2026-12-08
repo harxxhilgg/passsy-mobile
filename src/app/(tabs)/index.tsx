@@ -1,16 +1,13 @@
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { Text } from "@/components/ui/text";
+import { useAppColors } from "@/hooks/use-app-colors";
 
 export default function HomeScreen() {
+  const { colors } = useAppColors();
+
   return (
-    <SafeAreaView className="flex-1 bg-background px-5 pt-7">
-      <View className="pb-4">
-        <Text className="text-[28px] font-bold leading-[34px] tracking-tight text-foreground">
-          Home
-        </Text>
-      </View>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} className="px-5 pt-2">
       <View className="flex-1 items-center justify-center" />
     </SafeAreaView>
   );

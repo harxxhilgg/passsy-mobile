@@ -1,0 +1,101 @@
+import type { Session, User } from "@supabase/supabase-js";
+import { create } from "zustand";
+
+import { supabase } from "@/lib/supabase";
+
+export interface AuthUser {
+  id: string;
+  email: string | null;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
+interface AuthState {
+  user: AuthUser | null;
+  session: Session | null;
+  isLoading: boolean;
+  isInitialized: boolean;
+  initialize: () => () => void;
+  setSession: (session: Session | null) => void;
+  signOut: () => Promise<void>;
+}
+
+function mapSupabaseUser(user: User | null): AuthUser | null {
+  if (!user) return null;
+
+  return {
+    id: user.id,
+    email: user.email ?? null,
+    name:
+      (user.user_metadata?.full_name as string | undefined) ??
+      (user.user_metadata?.name as string | undefined) ??
+      null,
+    avatarUrl:
+      (user.user_metadata?.avatar_url as string | undefined) ??
+      (user.user_metadata?.picture as string | undefined) ??
+      null,
+  };
+}
+
+export const useAuthStore = create<AuthState>((set, get) => ({
+  user: null,
+  session: null,
+  isLoading: true,
+  isInitialized: false,
+
+  initialize: () => {
+    if (get().isInitialized) {
+      return () => {};
+    }
+
+    set({ isInitialized: true, isLoading: true });
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) {
+          console.error("Failed to restore Supabase session:", error);
+          set({ session: null, user: null, isLoading: false });
+          return;
+        }
+        set({
+          session: data.session,
+          user: mapSupabaseUser(data.session?.user ?? null),
+          isLoading: false,
+        });
+      })
+      .catch((err) => {
+        console.error("Failed to restore Supabase session:", err);
+        set({ session: null, user: null, isLoading: false });
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      set({
+        session,
+        user: mapSupabaseUser(session?.user ?? null),
+        isLoading: false,
+      });
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  },
+
+  setSession: (session) =>
+    set({
+      session,
+      user: mapSupabaseUser(session?.user ?? null),
+      isLoading: false,
+    }),
+
+  signOut: async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      throw error;
+    }
+    set({ session: null, user: null });
+  },
+}));
