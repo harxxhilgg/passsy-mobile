@@ -20,7 +20,7 @@ export default function SettingsScreen() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const appVersion = Constants.expoConfig?.version ?? "0.0.1";
+  const appVersion = Constants.expoConfig?.version ?? "0.1.0";
 
   const handleConfirmLogout = async () => {
     if (isLoggingOut) return;
