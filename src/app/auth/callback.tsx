@@ -1,23 +1,32 @@
+import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import { Redirect } from "expo-router";
-import { useColorScheme } from "nativewind";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 
+import { useAppColors } from "@/hooks/use-app-colors";
 import { useAuthStore } from "@/stores/auth-store";
 
 export default function AuthCallbackScreen() {
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { isDark, seedColor, colors } = useAppColors();
   const isLoading = useAuthStore((state) => state.isLoading);
   const session = useAuthStore((state) => state.session);
-  const primaryColor = isDark ? "#FFB4AC" : "#760009";
 
   if (!isLoading) {
     return <Redirect href={session ? "/(tabs)" : "/"} />;
   }
 
   return (
-    <View className="flex-1 items-center justify-center bg-background">
-      <ActivityIndicator size="large" color={primaryColor} />
+    <View
+      style={{ backgroundColor: colors.background }}
+      className="flex-1 items-center justify-center"
+    >
+      <Host
+        style={{ width: 64, height: 64 }}
+        colorScheme={isDark ? "dark" : "light"}
+        seedColor={seedColor}
+      >
+        <LoadingIndicator color={colors.primary} modifiers={[size(56, 56)]} />
+      </Host>
     </View>
   );
 }

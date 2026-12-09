@@ -1,5 +1,7 @@
 import "../global.css";
 
+import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -7,7 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import { ArrowLeft } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useEffect } from "react";
-import { ActivityIndicator, LogBox, Pressable, View } from "react-native";
+import { LogBox, Pressable, View } from "react-native";
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
 
 import { useAppColors } from "@/hooks/use-app-colors";
@@ -25,7 +27,7 @@ configureReanimatedLogger({
 
 export default function RootLayout() {
   const { setColorScheme } = useColorScheme();
-  const { isDark, colors } = useAppColors();
+  const { isDark, seedColor, colors } = useAppColors();
   const themeMode = useAppearanceStore((state) => state.themeMode);
 
   const initialize = useAuthStore((state) => state.initialize);
@@ -70,7 +72,13 @@ export default function RootLayout() {
           style={{ backgroundColor: colors.background }}
           className="flex-1 items-center justify-center"
         >
-          <ActivityIndicator size="large" color={colors.primary} />
+          <Host
+            style={{ width: 64, height: 64 }}
+            colorScheme={isDark ? "dark" : "light"}
+            seedColor={seedColor}
+          >
+            <LoadingIndicator color={colors.primary} modifiers={[size(56, 56)]} />
+          </Host>
         </View>
       ) : (
         <Stack screenOptions={{ headerShown: false }}>

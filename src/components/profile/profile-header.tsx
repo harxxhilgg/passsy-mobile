@@ -48,26 +48,13 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
       )}
 
       <View className="min-w-0 flex-1 gap-0.5">
-        <View className="flex-row items-center gap-2">
-          <Text
-            numberOfLines={1}
-            style={{ color: colors.onSurface }}
-            className="shrink text-lg font-semibold"
-          >
-            {displayName}
-          </Text>
-          <View
-            style={{ backgroundColor: colors.secondaryContainer }}
-            className="rounded-full px-2.5 py-0.5"
-          >
-            <Text
-              style={{ color: colors.onSecondaryContainer }}
-              className="text-[11px] font-medium"
-            >
-              Google
-            </Text>
-          </View>
-        </View>
+        <Text
+          numberOfLines={1}
+          style={{ color: colors.onSurface }}
+          className="text-lg font-semibold"
+        >
+          {displayName}
+        </Text>
 
         <Text numberOfLines={1} style={{ color: colors.onSurfaceVariant }} className="text-sm">
           {displayEmail}
