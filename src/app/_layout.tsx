@@ -12,6 +12,7 @@ import { useEffect } from "react";
 import { LogBox, Pressable, View } from "react-native";
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
 
+import { AppLockGate } from "@/components/app-lock/app-lock-gate";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { useAppearanceStore } from "@/stores/appearance-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -108,6 +109,7 @@ export default function RootLayout() {
         </Stack>
       )}
 
+      <AppLockGate isAuthenticated={!isLoading && isAuthenticated} />
       <PortalHost />
     </ThemeProvider>
   );

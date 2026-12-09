@@ -36,7 +36,14 @@
           "resizeMode": "contain"
         }
       ],
-      "./plugins/withReleaseSigning"
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow $(PRODUCT_NAME) to use Face ID to unlock the app."
+        }
+      ],
+      "./plugins/withReleaseSigning",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
