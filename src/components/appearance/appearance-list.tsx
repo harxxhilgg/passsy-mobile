@@ -1,17 +1,15 @@
 import {
-  HorizontalDivider,
   ListItem,
   RadioButton,
   RNHostView,
   Switch,
   Text as ComposeText,
 } from "@expo/ui/jetpack-compose";
-import { clickable, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { clickable, clip, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { Contrast, Moon, Palette, Sun } from "lucide-react-native";
-import { Fragment } from "react";
 import { View } from "react-native";
 
-import { SettingsSection } from "@/components/ui/settings-section";
+import { getGroupedItemShape, SettingsSection } from "@/components/ui/settings-section";
 import { useAppColors } from "@/hooks/use-app-colors";
 import type { ThemeMode } from "@/stores/appearance-store";
 
@@ -42,34 +40,40 @@ export function AppearanceList({
     <View className="gap-6 pt-2">
       <SettingsSection title="Theme">
         {THEME_OPTIONS.map(({ value, label, Icon }, index) => (
-          <Fragment key={value}>
-            {index > 0 ? <HorizontalDivider color={colors.outlineVariant} /> : null}
-            <ListItem
-              colors={{ containerColor: colors.surfaceContainer }}
-              modifiers={[fillMaxWidth(), clickable(() => onSelectTheme(value))]}
-            >
-              <ListItem.LeadingContent>
-                <RNHostView matchContents>
-                  <Icon size={20} color={colors.onSurfaceVariant} />
-                </RNHostView>
-              </ListItem.LeadingContent>
+          <ListItem
+            key={value}
+            colors={{ containerColor: colors.surfaceContainer }}
+            modifiers={[
+              fillMaxWidth(),
+              clip(getGroupedItemShape(index, THEME_OPTIONS.length)),
+              clickable(() => onSelectTheme(value)),
+            ]}
+          >
+            <ListItem.LeadingContent>
+              <RNHostView matchContents>
+                <Icon size={20} color={colors.onSurfaceVariant} />
+              </RNHostView>
+            </ListItem.LeadingContent>
 
-              <ListItem.HeadlineContent>
-                <ComposeText>{label}</ComposeText>
-              </ListItem.HeadlineContent>
+            <ListItem.HeadlineContent>
+              <ComposeText>{label}</ComposeText>
+            </ListItem.HeadlineContent>
 
-              <ListItem.TrailingContent>
-                <RadioButton selected={themeMode === value} onClick={() => onSelectTheme(value)} />
-              </ListItem.TrailingContent>
-            </ListItem>
-          </Fragment>
+            <ListItem.TrailingContent>
+              <RadioButton selected={themeMode === value} onClick={() => onSelectTheme(value)} />
+            </ListItem.TrailingContent>
+          </ListItem>
         ))}
       </SettingsSection>
 
       <SettingsSection title="Colors">
         <ListItem
           colors={{ containerColor: colors.surfaceContainer }}
-          modifiers={[fillMaxWidth(), clickable(() => onToggleDynamicColors(!useDynamicColors))]}
+          modifiers={[
+            fillMaxWidth(),
+            clip(getGroupedItemShape(0, 1)),
+            clickable(() => onToggleDynamicColors(!useDynamicColors)),
+          ]}
         >
           <ListItem.LeadingContent>
             <RNHostView matchContents>

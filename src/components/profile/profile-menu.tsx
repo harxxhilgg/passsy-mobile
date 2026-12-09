@@ -1,14 +1,9 @@
-import {
-  HorizontalDivider,
-  ListItem,
-  RNHostView,
-  Text as ComposeText,
-} from "@expo/ui/jetpack-compose";
-import { clickable, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { Text as ComposeText, ListItem, RNHostView } from "@expo/ui/jetpack-compose";
+import { clickable, clip, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
 import { ChevronRight, Palette, Settings } from "lucide-react-native";
 
-import { SettingsSection } from "@/components/ui/settings-section";
+import { getGroupedItemShape, SettingsSection } from "@/components/ui/settings-section";
 import { useAppColors } from "@/hooks/use-app-colors";
 
 export function ProfileMenu() {
@@ -18,7 +13,11 @@ export function ProfileMenu() {
     <SettingsSection title="Preferences">
       <ListItem
         colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[fillMaxWidth(), clickable(() => router.push("/appearance"))]}
+        modifiers={[
+          fillMaxWidth(),
+          clip(getGroupedItemShape(0, 2)),
+          clickable(() => router.push("/appearance")),
+        ]}
       >
         <ListItem.LeadingContent>
           <RNHostView matchContents>
@@ -41,11 +40,13 @@ export function ProfileMenu() {
         </ListItem.TrailingContent>
       </ListItem>
 
-      <HorizontalDivider color={colors.outlineVariant} />
-
       <ListItem
         colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[fillMaxWidth(), clickable(() => router.push("/settings"))]}
+        modifiers={[
+          fillMaxWidth(),
+          clip(getGroupedItemShape(1, 2)),
+          clickable(() => router.push("/settings")),
+        ]}
       >
         <ListItem.LeadingContent>
           <RNHostView matchContents>

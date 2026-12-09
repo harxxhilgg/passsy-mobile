@@ -1,4 +1,16 @@
-import { AlertDialog, Host, Text as ComposeText, TextButton } from "@expo/ui/jetpack-compose";
+import {
+  BasicAlertDialog,
+  Button,
+  Column,
+  Text as ComposeText,
+  FilledTonalButton,
+  Host,
+  LoadingIndicator,
+  Row,
+  Shape,
+  Surface,
+} from "@expo/ui/jetpack-compose";
+import { fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { View } from "react-native";
 
 import { useAppColors } from "@/hooks/use-app-colors";
@@ -18,41 +30,84 @@ export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: Lo
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", width: 0, height: 0 }}>
       <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-        <AlertDialog
+        <BasicAlertDialog
           onDismissRequest={() => {
             if (!isLoggingOut) onDismiss();
           }}
         >
-          <AlertDialog.Title>
-            <ComposeText>Log out of Passsy?</ComposeText>
-          </AlertDialog.Title>
-
-          <AlertDialog.Text>
-            <ComposeText>
-              You will need to sign in with Google again to access your vault.
-            </ComposeText>
-          </AlertDialog.Text>
-
-          <AlertDialog.ConfirmButton>
-            <TextButton
-              enabled={!isLoggingOut}
-              colors={{ contentColor: colors.error }}
-              onClick={onConfirm}
+          <Surface
+            shape={Shape.RoundedCorner({
+              cornerRadii: {
+                topStart: 28,
+                topEnd: 28,
+                bottomStart: 28,
+                bottomEnd: 28,
+              },
+            })}
+            color={colors.surfaceContainerHigh}
+          >
+            <Column
+              modifiers={[fillMaxWidth(), paddingAll(24)]}
+              verticalArrangement={{ spacedBy: 16 }}
             >
-              <ComposeText>{isLoggingOut ? "Logging out..." : "Log out"}</ComposeText>
-            </TextButton>
-          </AlertDialog.ConfirmButton>
+              <ComposeText color={colors.onSurface} style={{ typography: "headlineSmall" }}>
+                Log out of Passsy?
+              </ComposeText>
 
-          <AlertDialog.DismissButton>
-            <TextButton
-              enabled={!isLoggingOut}
-              colors={{ contentColor: colors.onSurfaceVariant }}
-              onClick={onDismiss}
-            >
-              <ComposeText>Cancel</ComposeText>
-            </TextButton>
-          </AlertDialog.DismissButton>
-        </AlertDialog>
+              <ComposeText color={colors.onSurfaceVariant} style={{ typography: "bodyMedium" }}>
+                You will need to sign in with Google again to access your vault.
+              </ComposeText>
+
+              <Row
+                modifiers={[fillMaxWidth()]}
+                horizontalArrangement={{ spacedBy: 2 }}
+                verticalAlignment="center"
+              >
+                <FilledTonalButton
+                  modifiers={[weight(1)]}
+                  enabled={!isLoggingOut}
+                  shape={Shape.RoundedCorner({
+                    cornerRadii: {
+                      topStart: 20,
+                      bottomStart: 20,
+                      topEnd: 4,
+                      bottomEnd: 4,
+                    },
+                  })}
+                  contentPadding={{ top: 12, bottom: 12, start: 16, end: 16 }}
+                  onClick={onDismiss}
+                >
+                  <ComposeText style={{ typography: "labelLarge" }}>Cancel</ComposeText>
+                </FilledTonalButton>
+
+                <Button
+                  modifiers={[weight(1)]}
+                  enabled={!isLoggingOut}
+                  shape={Shape.RoundedCorner({
+                    cornerRadii: {
+                      topStart: 4,
+                      bottomStart: 4,
+                      topEnd: 20,
+                      bottomEnd: 20,
+                    },
+                  })}
+                  contentPadding={{ top: 12, bottom: 12, start: 16, end: 16 }}
+                  colors={{
+                    containerColor: colors.error,
+                    contentColor: colors.onError,
+                  }}
+                  onClick={onConfirm}
+                >
+                  {isLoggingOut ? (
+                    <LoadingIndicator color={colors.onError} modifiers={[size(18, 18)]} />
+                  ) : (
+                    <ComposeText style={{ typography: "labelLarge" }}>Log out</ComposeText>
+                  )}
+                </Button>
+              </Row>
+            </Column>
+          </Surface>
+        </BasicAlertDialog>
       </Host>
     </View>
   );
