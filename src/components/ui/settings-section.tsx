@@ -1,5 +1,5 @@
 import { Column, Host } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { fillMaxWidth, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
@@ -11,6 +11,29 @@ interface SettingsSectionProps {
   children: ReactNode;
 }
 
+export function getGroupedItemShape(index: number, count: number) {
+  if (count <= 1) {
+    return Shapes.RoundedCorner(20);
+  }
+  if (index === 0) {
+    return Shapes.RoundedCorner({
+      topStart: 20,
+      topEnd: 20,
+      bottomStart: 4,
+      bottomEnd: 4,
+    });
+  }
+  if (index === count - 1) {
+    return Shapes.RoundedCorner({
+      topStart: 4,
+      topEnd: 4,
+      bottomStart: 20,
+      bottomEnd: 20,
+    });
+  }
+  return Shapes.RoundedCorner(4);
+}
+
 export function SettingsSection({ title, children }: SettingsSectionProps) {
   const { isDark, seedColor, colors } = useAppColors();
 
@@ -20,22 +43,16 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
         {title}
       </Text>
 
-      <View
-        style={{
-          backgroundColor: colors.surfaceContainer,
-          borderColor: colors.outlineVariant,
-        }}
-        className="overflow-hidden rounded-2xl border"
+      <Host
+        matchContents={{ vertical: true }}
+        style={{ width: "100%" }}
+        colorScheme={isDark ? "dark" : "light"}
+        seedColor={seedColor}
       >
-        <Host
-          matchContents={{ vertical: true }}
-          style={{ width: "100%" }}
-          colorScheme={isDark ? "dark" : "light"}
-          seedColor={seedColor}
-        >
-          <Column modifiers={[fillMaxWidth()]}>{children}</Column>
-        </Host>
-      </View>
+        <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 2 }}>
+          {children}
+        </Column>
+      </Host>
     </View>
   );
 }

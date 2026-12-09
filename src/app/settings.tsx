@@ -49,7 +49,11 @@ export default function SettingsScreen() {
       className="justify-between pb-4"
     >
       <View>
-        <SettingsAccountList email={user?.email ?? null} appVersion={appVersion} />
+        <SettingsAccountList
+          name={user?.name ?? null}
+          email={user?.email ?? null}
+          appVersion={appVersion}
+        />
 
         {errorMessage ? (
           <View className="mx-5 mt-3 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3">
