@@ -1,12 +1,22 @@
 import "../global.css";
 
+import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { ArrowLeft } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
-import { LogBox, Pressable } from "react-native";
+import { useEffect } from "react";
+import { LogBox, Pressable, View } from "react-native";
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
+
+import { useAppColors } from "@/hooks/use-app-colors";
+import { useAppearanceStore } from "@/stores/appearance-store";
+import { useAuthStore } from "@/stores/auth-store";
+
+void SplashScreen.preventAutoHideAsync();
 
 LogBox.ignoreLogs(["ImageBackground is deprecated"]);
 
@@ -16,55 +26,87 @@ configureReanimatedLogger({
 });
 
 export default function RootLayout() {
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const { setColorScheme } = useColorScheme();
+  const { isDark, seedColor, colors } = useAppColors();
+  const themeMode = useAppearanceStore((state) => state.themeMode);
+
+  const initialize = useAuthStore((state) => state.initialize);
+  const isLoading = useAuthStore((state) => state.isLoading);
+  const session = useAuthStore((state) => state.session);
+
+  useEffect(() => {
+    setColorScheme(themeMode);
+  }, [setColorScheme, themeMode]);
+
+  useEffect(() => {
+    void SplashScreen.hideAsync();
+    return initialize();
+  }, [initialize]);
+
+  const isAuthenticated = Boolean(session);
+
+  const headerOptions = {
+    headerShown: true,
+    headerShadowVisible: false,
+    headerStyle: {
+      backgroundColor: colors.background,
+    },
+    headerTintColor: colors.onBackground,
+    headerLeft: () => (
+      <Pressable
+        onPress={() => router.back()}
+        style={{ backgroundColor: colors.surfaceContainer }}
+        className="mr-3 h-10 w-10 items-center justify-center rounded-full active:opacity-80"
+      >
+        <ArrowLeft size={20} color={colors.onSurface} />
+      </Pressable>
+    ),
+  };
 
   return (
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
       <StatusBar style={isDark ? "light" : "dark"} />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen
-          name="profile-second"
-          options={{
-            headerShown: true,
-            title: "Counter",
-            headerShadowVisible: false,
-            headerStyle: {
-              backgroundColor: isDark ? "#121414" : "#FAF9F9",
-            },
-            headerTintColor: isDark ? "#E3E2E2" : "#1A1C1C",
-            headerLeft: () => (
-              <Pressable
-                onPress={() => router.back()}
-                className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-[#F4F3F3] active:opacity-80 dark:bg-[#1A1C1C]"
-              >
-                <ArrowLeft size={20} color={isDark ? "#E3E2E2" : "#1A1C1C"} />
-              </Pressable>
-            ),
-          }}
-        />
 
-        <Stack.Screen
-          name="profile-third"
-          options={{
-            headerShown: true,
-            title: "Counter",
-            headerShadowVisible: false,
-            headerStyle: {
-              backgroundColor: isDark ? "#121414" : "#FAF9F9",
-            },
-            headerTintColor: isDark ? "#E3E2E2" : "#1A1C1C",
-            headerLeft: () => (
-              <Pressable
-                onPress={() => router.back()}
-                className="mr-3 h-11 w-11 items-center justify-center rounded-full bg-[#F4F3F3] active:opacity-80 dark:bg-[#1A1C1C]"
-              >
-                <ArrowLeft size={20} color={isDark ? "#E3E2E2" : "#1A1C1C"} />
-              </Pressable>
-            ),
-          }}
-        />
-      </Stack>
+      {isLoading ? (
+        <View
+          style={{ backgroundColor: colors.background }}
+          className="flex-1 items-center justify-center"
+        >
+          <Host
+            style={{ width: 64, height: 64 }}
+            colorScheme={isDark ? "dark" : "light"}
+            seedColor={seedColor}
+          >
+            <LoadingIndicator color={colors.primary} modifiers={[size(56, 56)]} />
+          </Host>
+        </View>
+      ) : (
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={!isAuthenticated}>
+            <Stack.Screen name="index" />
+          </Stack.Protected>
+
+          <Stack.Protected guard={isAuthenticated}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen
+              name="settings"
+              options={{
+                ...headerOptions,
+                title: "Settings",
+              }}
+            />
+            <Stack.Screen
+              name="appearance"
+              options={{
+                ...headerOptions,
+                title: "Appearance",
+              }}
+            />
+          </Stack.Protected>
+
+          <Stack.Screen name="auth/callback" />
+        </Stack>
+      )}
 
       <PortalHost />
     </ThemeProvider>

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Passsy",
     "slug": "passsy",
-    "version": "0.0.1",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "passsy",
@@ -51,6 +51,15 @@
         "projectId": "4f73a4cf-085b-4bdd-b765-8276df7f8699"
       }
     },
-    "owner": "harshil0"
+    "owner": "harshil0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4f73a4cf-085b-4bdd-b765-8276df7f8699",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    }
   }
 }

@@ -1,29 +1,24 @@
 import { NativeTabs } from "expo-router/native-tabs";
-import { useColorScheme } from "nativewind";
+
+import { useAppColors } from "@/hooks/use-app-colors";
 
 export default function TabsLayout() {
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === "dark";
-
-  const backgroundColor = isDark ? "#1A1C1C" : "#F4F3F3";
-  const indicatorColor = isDark ? "#59413E" : "#FEDAD6";
-  const rippleColor = isDark ? "#78342E" : "#FEA096";
-  const defaultColor = isDark ? "#E1BFBB" : "#59413E";
-  const selectedColor = isDark ? "#FFB4AC" : "#760009";
+  const { colors } = useAppColors();
 
   return (
     <NativeTabs
-      backgroundColor={backgroundColor}
-      indicatorColor={indicatorColor}
-      rippleColor={rippleColor}
-      iconColor={{ default: defaultColor, selected: selectedColor }}
+      backgroundColor={colors.surfaceContainer}
+      indicatorColor={colors.secondaryContainer}
+      rippleColor={colors.primaryContainer}
+      iconColor={{ default: colors.onSurfaceVariant, selected: colors.primary }}
       labelStyle={{
-        default: { color: defaultColor },
-        selected: { color: selectedColor },
+        default: { color: colors.onSurfaceVariant },
+        selected: { color: colors.primary },
       }}
     >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
+
         <NativeTabs.Trigger.Icon
           src={{
             default: require("@/assets/images/tabIcons/home.png"),
@@ -35,10 +30,11 @@ export default function TabsLayout() {
 
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>Profile</NativeTabs.Trigger.Label>
+
         <NativeTabs.Trigger.Icon
           src={{
-            default: require("@/assets/images/tabIcons/user.png"),
-            selected: require("@/assets/images/tabIcons/user-filled.png"),
+            default: require("@/assets/images/tabIcons/person.png"),
+            selected: require("@/assets/images/tabIcons/person-filled.png"),
           }}
           renderingMode="template"
         />
