@@ -13,7 +13,7 @@ import { useAppColors } from "@/hooks/use-app-colors";
 import { useAppLockStore } from "@/stores/app-lock-store";
 import { useAuthStore } from "@/stores/auth-store";
 
-export default function SettingsScreen() {
+export default function AccountScreen() {
   const { colors } = useAppColors();
   const user = useAuthStore((state) => state.user);
   const signOut = useAuthStore((state) => state.signOut);
@@ -28,7 +28,7 @@ export default function SettingsScreen() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const appVersion = Constants.expoConfig?.version ?? "0.1.0";
+  const appVersion = Constants.expoConfig?.version ?? "0.2.0";
 
   const handleToggleAppLock = async (nextEnabled: boolean) => {
     if (isAuthenticating) return;

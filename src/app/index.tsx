@@ -38,7 +38,7 @@ export default function LandingScreen() {
   return (
     <SafeAreaView
       style={{ backgroundColor: colors.background }}
-      className="flex-1 justify-between px-5 py-7"
+      className="flex-1 justify-between px-6 py-6"
     >
       <LandingHeader />
 

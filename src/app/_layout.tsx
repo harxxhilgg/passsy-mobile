@@ -1,5 +1,11 @@
 import "../global.css";
 
+import {
+  PlayfairDisplay_400Regular,
+  PlayfairDisplay_600SemiBold,
+  PlayfairDisplay_700Bold,
+  useFonts,
+} from "@expo-google-fonts/playfair-display";
 import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
 import { size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
@@ -35,14 +41,27 @@ export default function RootLayout() {
   const isLoading = useAuthStore((state) => state.isLoading);
   const session = useAuthStore((state) => state.session);
 
+  const [fontsLoaded, fontError] = useFonts({
+    PlayfairDisplay_400Regular,
+    PlayfairDisplay_600SemiBold,
+    PlayfairDisplay_700Bold,
+  });
+
   useEffect(() => {
     setColorScheme(themeMode);
   }, [setColorScheme, themeMode]);
 
   useEffect(() => {
-    void SplashScreen.hideAsync();
     return initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    if (!isLoading && (fontsLoaded || fontError)) {
+      void SplashScreen.hideAsync();
+    }
+  }, [fontError, fontsLoaded, isLoading]);
+
+  const isAppReady = !isLoading && (fontsLoaded || Boolean(fontError));
 
   const isAuthenticated = Boolean(session);
 
@@ -68,7 +87,7 @@ export default function RootLayout() {
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
       <StatusBar style={isDark ? "light" : "dark"} />
 
-      {isLoading ? (
+      {!isAppReady ? (
         <View
           style={{ backgroundColor: colors.background }}
           className="flex-1 items-center justify-center"
@@ -90,10 +109,10 @@ export default function RootLayout() {
           <Stack.Protected guard={isAuthenticated}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen
-              name="settings"
+              name="account"
               options={{
                 ...headerOptions,
-                title: "Settings",
+                title: "Account",
               }}
             />
             <Stack.Screen
@@ -109,7 +128,7 @@ export default function RootLayout() {
         </Stack>
       )}
 
-      <AppLockGate isAuthenticated={!isLoading && isAuthenticated} />
+      <AppLockGate isAuthenticated={isAppReady && isAuthenticated} />
       <PortalHost />
     </ThemeProvider>
   );

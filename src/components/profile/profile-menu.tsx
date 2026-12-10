@@ -1,7 +1,7 @@
 import { Text as ComposeText, ListItem, RNHostView } from "@expo/ui/jetpack-compose";
 import { clickable, clip, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
-import { ChevronRight, Palette, Settings } from "lucide-react-native";
+import { ChevronRight, Palette, ShieldCheck } from "lucide-react-native";
 
 import { getGroupedItemShape, SettingsSection } from "@/components/ui/settings-section";
 import { useAppColors } from "@/hooks/use-app-colors";
@@ -45,21 +45,21 @@ export function ProfileMenu() {
         modifiers={[
           fillMaxWidth(),
           clip(getGroupedItemShape(1, 2)),
-          clickable(() => router.push("/settings")),
+          clickable(() => router.push("/account")),
         ]}
       >
         <ListItem.LeadingContent>
           <RNHostView matchContents>
-            <Settings size={20} color={colors.onSurfaceVariant} />
+            <ShieldCheck size={20} color={colors.onSurfaceVariant} />
           </RNHostView>
         </ListItem.LeadingContent>
 
         <ListItem.HeadlineContent>
-          <ComposeText>Settings</ComposeText>
+          <ComposeText>Security</ComposeText>
         </ListItem.HeadlineContent>
 
         <ListItem.SupportingContent>
-          <ComposeText>Account &amp; sign out</ComposeText>
+          <ComposeText>Account, app lock &amp; sign out</ComposeText>
         </ListItem.SupportingContent>
 
         <ListItem.TrailingContent>

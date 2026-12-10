@@ -1,4 +1,4 @@
-import { ListItem, RNHostView, Text as ComposeText } from "@expo/ui/jetpack-compose";
+import { Text as ComposeText, ListItem, RNHostView } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { Info, User } from "lucide-react-native";
 import { View } from "react-native";
@@ -25,6 +25,25 @@ export function SettingsAccountList({ name, email, appVersion }: SettingsAccount
         >
           <ListItem.LeadingContent>
             <RNHostView matchContents>
+              <User size={20} color={colors.onSurfaceVariant} />
+            </RNHostView>
+          </ListItem.LeadingContent>
+
+          <ListItem.HeadlineContent>
+            <ComposeText>{name ?? "Passsy User"}</ComposeText>
+          </ListItem.HeadlineContent>
+
+          <ListItem.SupportingContent>
+            <ComposeText>{email ?? "Not set"}</ComposeText>
+          </ListItem.SupportingContent>
+        </ListItem>
+
+        <ListItem
+          colors={{ containerColor: colors.surfaceContainer }}
+          modifiers={[fillMaxWidth(), clip(getGroupedItemShape(1, 2))]}
+        >
+          <ListItem.LeadingContent>
+            <RNHostView matchContents>
               <Svg width={20} height={20} viewBox="0 0 24 24">
                 <Path
                   fill={colors.onSurfaceVariant}
@@ -37,25 +56,6 @@ export function SettingsAccountList({ name, email, appVersion }: SettingsAccount
           <ListItem.HeadlineContent>
             <ComposeText>Signed in with Google</ComposeText>
           </ListItem.HeadlineContent>
-        </ListItem>
-
-        <ListItem
-          colors={{ containerColor: colors.surfaceContainer }}
-          modifiers={[fillMaxWidth(), clip(getGroupedItemShape(1, 2))]}
-        >
-          <ListItem.LeadingContent>
-            <RNHostView matchContents>
-              <User size={20} color={colors.onSurfaceVariant} />
-            </RNHostView>
-          </ListItem.LeadingContent>
-
-          <ListItem.HeadlineContent>
-            <ComposeText>{name ?? "Passsy User"}</ComposeText>
-          </ListItem.HeadlineContent>
-
-          <ListItem.SupportingContent>
-            <ComposeText>{email ?? "Not set"}</ComposeText>
-          </ListItem.SupportingContent>
         </ListItem>
       </SettingsSection>
 
