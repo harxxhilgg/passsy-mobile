@@ -10,6 +10,7 @@ import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
+import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
 
 interface GoogleSignInButtonProps {
@@ -21,7 +22,7 @@ export function GoogleSignInButton({ isSigningIn, onPress }: GoogleSignInButtonP
   const { isDark, seedColor, colors } = useAppColors();
 
   return (
-    <View className="pb-2">
+    <View className="gap-2.5">
       <Host
         matchContents={{ vertical: true }}
         style={{ width: "100%" }}
@@ -49,11 +50,15 @@ export function GoogleSignInButton({ isSigningIn, onPress }: GoogleSignInButtonP
             )}
 
             <ComposeText style={{ typography: "labelLarge" }}>
-              {isSigningIn ? "Signing in..." : "Sign in with Google"}
+              {isSigningIn ? "Signing in" : "Continue with Google"}
             </ComposeText>
           </Row>
         </Button>
       </Host>
+
+      <Text style={{ color: colors.onSurfaceVariant }} className="text-center text-xs leading-4">
+        End-to-end synced with your Passsy account
+      </Text>
     </View>
   );
 }
