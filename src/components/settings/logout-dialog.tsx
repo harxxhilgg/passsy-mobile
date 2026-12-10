@@ -6,6 +6,7 @@ import {
   FilledTonalButton,
   Host,
   LoadingIndicator,
+  RNHostView,
   Row,
   Shape,
   Surface,
@@ -13,7 +14,9 @@ import {
 import { fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { View } from "react-native";
 
+import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SERIF_FONT } from "@/lib/fonts";
 
 interface LogoutDialogProps {
   visible: boolean;
@@ -50,9 +53,14 @@ export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: Lo
               modifiers={[fillMaxWidth(), paddingAll(24)]}
               verticalArrangement={{ spacedBy: 16 }}
             >
-              <ComposeText color={colors.onSurface} style={{ typography: "headlineSmall" }}>
-                Log out of Passsy?
-              </ComposeText>
+              <RNHostView matchContents>
+                <Text
+                  style={{ color: colors.onSurface, fontFamily: SERIF_FONT.semiBold }}
+                  className="text-2xl"
+                >
+                  Log out of Passsy?
+                </Text>
+              </RNHostView>
 
               <ComposeText color={colors.onSurfaceVariant} style={{ typography: "bodyMedium" }}>
                 You will need to sign in with Google again to access your vault.

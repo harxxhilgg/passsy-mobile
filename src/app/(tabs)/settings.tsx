@@ -5,7 +5,7 @@ import { ProfileMenu } from "@/components/profile/profile-menu";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { useAuthStore } from "@/stores/auth-store";
 
-export default function ProfileScreen() {
+export default function SettingsScreen() {
   const { colors } = useAppColors();
   const user = useAuthStore((state) => state.user);
 
