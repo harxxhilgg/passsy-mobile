@@ -1,14 +1,9 @@
+import { Host, LazyColumn, PullToRefreshBox, RNHostView } from "@expo/ui/jetpack-compose";
+import { fillMaxSize, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 import { KeyRound, SearchX } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  ToastAndroid,
-  View,
-} from "react-native";
+import { ActivityIndicator, Platform, ToastAndroid, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/text";
@@ -27,7 +22,7 @@ import {
 import { useAuthStore } from "@/stores/auth-store";
 
 export default function VaultScreen() {
-  const { colors } = useAppColors();
+  const { isDark, seedColor, colors } = useAppColors();
   const user = useAuthStore((state) => state.user);
   const userId = user?.id;
 
@@ -169,51 +164,64 @@ export default function VaultScreen() {
           </Text>
         </View>
 
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="pb-8"
-          keyboardShouldPersistTaps="handled"
-          refreshControl={
-            <RefreshControl
-              refreshing={isRefreshing}
-              onRefresh={() => void handleRefresh()}
-              tintColor={colors.primary}
-            />
-          }
-        >
-          {isLoading ? (
-            <View className="items-center justify-center py-16">
-              <ActivityIndicator size="small" color={colors.primary} />
-            </View>
-          ) : filteredRecords.length === 0 ? (
-            <View className="items-center justify-center gap-2 px-6 py-20">
-              {searchQuery.trim() ? (
-                <SearchX size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+        <Host style={{ flex: 1 }} colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+          <PullToRefreshBox
+            isRefreshing={isRefreshing}
+            onRefresh={() => void handleRefresh()}
+            contentAlignment="topCenter"
+            modifiers={[fillMaxSize()]}
+            indicator={{
+              color: colors.primary,
+              containerColor: colors.surfaceContainerHighest,
+            }}
+          >
+            <LazyColumn
+              modifiers={[fillMaxSize()]}
+              contentPadding={{ start: 16, end: 16, bottom: 32 }}
+              verticalArrangement={{ spacedBy: 2 }}
+            >
+              {isLoading ? (
+                <RNHostView matchContents modifiers={[fillMaxWidth()]}>
+                  <View className="items-center justify-center py-16">
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  </View>
+                </RNHostView>
+              ) : filteredRecords.length === 0 ? (
+                <RNHostView matchContents modifiers={[fillMaxWidth()]}>
+                  <View className="items-center justify-center gap-2 px-6 py-20">
+                    {searchQuery.trim() ? (
+                      <SearchX size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                    ) : (
+                      <KeyRound size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                    )}
+                    <Text style={{ color: colors.onSurface }} className="mt-2 text-lg font-medium">
+                      {searchQuery.trim() ? "No matching records" : "No saved records yet"}
+                    </Text>
+                    <Text
+                      style={{ color: colors.onSurfaceVariant }}
+                      className="text-center text-sm"
+                    >
+                      {searchQuery.trim()
+                        ? "Try searching by site name or domain."
+                        : "Tap + to save your first credential."}
+                    </Text>
+                  </View>
+                </RNHostView>
               ) : (
-                <KeyRound size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                <VaultRecordList
+                  records={filteredRecords}
+                  onPressRecord={handlePressRecord}
+                  onTogglePin={(record) => void handleTogglePin(record)}
+                  onEditRecord={(record) => {
+                    setEditingRecord(record);
+                    setIsSaveSheetOpen(true);
+                  }}
+                  onDeleteRecord={(record) => setDeletingRecord(record)}
+                />
               )}
-              <Text style={{ color: colors.onSurface }} className="mt-2 text-lg font-medium">
-                {searchQuery.trim() ? "No matching records" : "No saved records yet"}
-              </Text>
-              <Text style={{ color: colors.onSurfaceVariant }} className="text-center text-sm">
-                {searchQuery.trim()
-                  ? "Try searching by site name or domain."
-                  : "Tap + to save your first credential."}
-              </Text>
-            </View>
-          ) : (
-            <VaultRecordList
-              records={filteredRecords}
-              onPressRecord={handlePressRecord}
-              onTogglePin={(record) => void handleTogglePin(record)}
-              onEditRecord={(record) => {
-                setEditingRecord(record);
-                setIsSaveSheetOpen(true);
-              }}
-              onDeleteRecord={(record) => setDeletingRecord(record)}
-            />
-          )}
-        </ScrollView>
+            </LazyColumn>
+          </PullToRefreshBox>
+        </Host>
       </View>
 
       <SavePasswordSheet
