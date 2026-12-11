@@ -1,7 +1,7 @@
 import type { Session, User } from "@supabase/supabase-js";
 import { create } from "zustand";
 
-import { supabase } from "@/lib/supabase";
+import { signOutNativeGoogle, supabase } from "@/lib/supabase";
 
 export interface AuthUser {
   id: string;
@@ -96,6 +96,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (error) {
       throw error;
     }
+    await signOutNativeGoogle();
     set({ session: null, user: null });
   },
 }));
