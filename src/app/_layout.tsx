@@ -6,8 +6,13 @@ import {
   PlayfairDisplay_700Bold,
   useFonts,
 } from "@expo-google-fonts/playfair-display";
-import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
-import { size } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  FilledTonalIconButton,
+  Host,
+  LoadingIndicator,
+  RNHostView,
+} from "@expo/ui/jetpack-compose";
+import { clip, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -15,7 +20,7 @@ import { StatusBar } from "expo-status-bar";
 import { ArrowLeft } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useEffect } from "react";
-import { LogBox, Pressable, View } from "react-native";
+import { LogBox, View } from "react-native";
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
 
 import { AppLockGate } from "@/components/app-lock/app-lock-gate";
@@ -73,13 +78,22 @@ export default function RootLayout() {
     },
     headerTintColor: colors.onBackground,
     headerLeft: () => (
-      <Pressable
-        onPress={() => router.back()}
-        style={{ backgroundColor: colors.surfaceContainer }}
-        className="mr-3 h-10 w-10 items-center justify-center rounded-full active:opacity-80"
-      >
-        <ArrowLeft size={20} color={colors.onSurface} />
-      </Pressable>
+      <View className="mr-3">
+        <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+          <FilledTonalIconButton
+            onClick={() => router.back()}
+            colors={{
+              containerColor: colors.surfaceContainer,
+              contentColor: colors.onSurface,
+            }}
+            modifiers={[size(40, 40), clip(Shapes.Circle)]}
+          >
+            <RNHostView matchContents>
+              <ArrowLeft size={20} color={colors.onSurface} />
+            </RNHostView>
+          </FilledTonalIconButton>
+        </Host>
+      </View>
     ),
   };
 

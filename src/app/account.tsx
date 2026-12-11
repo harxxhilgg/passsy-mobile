@@ -1,9 +1,11 @@
 import Constants from "expo-constants";
 import { router } from "expo-router";
+import { Info } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { AppVersionSection } from "@/components/settings/app-version-section";
 import { LogoutButton } from "@/components/settings/logout-button";
 import { LogoutDialog } from "@/components/settings/logout-dialog";
 import { SettingsAccountList } from "@/components/settings/settings-account-list";
@@ -28,7 +30,7 @@ export default function AccountScreen() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const appVersion = Constants.expoConfig?.version ?? "0.2.0";
+  const appVersion = Constants.expoConfig?.version ?? "0.3.0";
 
   const handleToggleAppLock = async (nextEnabled: boolean) => {
     if (isAuthenticating) return;
@@ -83,17 +85,22 @@ export default function AccountScreen() {
       className="justify-between pb-4"
     >
       <ScrollView className="flex-1" contentContainerClassName="gap-6 pb-6">
-        <SettingsAccountList
-          name={user?.name ?? null}
-          email={user?.email ?? null}
-          appVersion={appVersion}
-        />
+        <SettingsAccountList name={user?.name ?? null} email={user?.email ?? null} />
 
         <SettingsSecuritySection
           appLockEnabled={appLockEnabled}
           isAuthenticating={isAuthenticating}
           onToggleAppLock={(checked) => void handleToggleAppLock(checked)}
         />
+
+        <AppVersionSection appVersion={appVersion} />
+
+        <View className="gap-2 px-5">
+          <Info size={16} color={colors.onSurfaceVariant} />
+          <Text style={{ color: colors.onSurfaceVariant }} className="text-xs leading-5">
+            App lock uses your device screen lock to protect your vault when returning to Passsy.
+          </Text>
+        </View>
 
         {errorMessage ? (
           <View className="mx-5 rounded-2xl border border-destructive/40 bg-destructive/10 px-4 py-3">

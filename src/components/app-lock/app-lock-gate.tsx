@@ -1,6 +1,7 @@
 import { Lock } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, StyleSheet, View } from "react-native";
+import { Button, Host, Text as ComposeText } from "@expo/ui/jetpack-compose";
+import { AppState, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/text";
@@ -12,7 +13,7 @@ interface AppLockGateProps {
 }
 
 export function AppLockGate({ isAuthenticated }: AppLockGateProps) {
-  const { colors } = useAppColors();
+  const { isDark, seedColor, colors } = useAppColors();
   const appLockEnabled = useAppLockStore((state) => state.appLockEnabled);
   const hasHydrated = useAppLockStore((state) => state.hasHydrated);
   const isLocked = useAppLockStore((state) => state.isLocked);
@@ -108,19 +109,20 @@ export function AppLockGate({ isAuthenticated }: AppLockGateProps) {
             Use your phone’s screen lock to continue
           </Text>
 
-          <Pressable
-            onPress={() => void handleUnlock()}
-            disabled={isAuthenticating}
-            style={{
-              backgroundColor: colors.primary,
-              opacity: isAuthenticating ? 0.6 : 1,
-            }}
-            className="mt-8 rounded-full px-8 py-3.5 active:opacity-85"
-          >
-            <Text style={{ color: colors.onPrimary }} className="text-base font-semibold">
-              {isAuthenticating ? "Verifying…" : "Unlock"}
-            </Text>
-          </Pressable>
+          <View className="mt-8">
+            <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+              <Button
+                onClick={() => void handleUnlock()}
+                enabled={!isAuthenticating}
+                colors={{
+                  containerColor: colors.primary,
+                  contentColor: colors.onPrimary,
+                }}
+              >
+                <ComposeText>{isAuthenticating ? "Verifying…" : "Unlock"}</ComposeText>
+              </Button>
+            </Host>
+          </View>
         </>
       ) : null}
     </SafeAreaView>
