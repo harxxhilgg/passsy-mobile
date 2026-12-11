@@ -12,6 +12,7 @@ import {
   Surface,
 } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { Info } from "lucide-react-native";
 import { View } from "react-native";
 
 import { Text } from "@/components/ui/text";
@@ -63,8 +64,18 @@ export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: Lo
               </RNHostView>
 
               <ComposeText color={colors.onSurfaceVariant} style={{ typography: "bodyMedium" }}>
-                You will need to sign in with Google again to access your vault.
+                Are you sure you want to log out?
               </ComposeText>
+
+              <Column verticalArrangement={{ spacedBy: 8 }}>
+                <RNHostView matchContents>
+                  <Info size={16} color={colors.onSurfaceVariant} />
+                </RNHostView>
+                <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
+                  By continuing, you will be logged out and will need to sign in again to access
+                  your vault.
+                </ComposeText>
+              </Column>
 
               <Row
                 modifiers={[fillMaxWidth()]}

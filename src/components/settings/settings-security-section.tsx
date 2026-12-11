@@ -1,4 +1,4 @@
-import { ListItem, RNHostView, Switch, Text as ComposeText } from "@expo/ui/jetpack-compose";
+import { Text as ComposeText, ListItem, RNHostView, Switch } from "@expo/ui/jetpack-compose";
 import { clickable, clip, fillMaxWidth, padding } from "@expo/ui/jetpack-compose/modifiers";
 import { Lock } from "lucide-react-native";
 import { Platform } from "react-native";
