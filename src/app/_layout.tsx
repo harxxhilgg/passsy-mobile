@@ -10,7 +10,7 @@ import {
   ContainedLoadingIndicator,
   FilledTonalIconButton,
   Host,
-  RNHostView
+  RNHostView,
 } from "@expo/ui/jetpack-compose";
 import { clip, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
@@ -70,7 +70,7 @@ export default function RootLayout() {
         apikey: key,
         ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
       },
-    }).catch(() => { });
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
