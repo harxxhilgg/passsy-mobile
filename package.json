@@ -1,22 +1,19 @@
 {
   "name": "passsy",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "expo-router/entry",
   "scripts": {
-    "start": "expo start",
-    "start:android": "expo start --dev-client",
-    "reset-project": "node ./scripts/reset-project.js",
-    "prebuild:android": "expo prebuild --platform android --no-install",
-    "android": "expo run:android",
-    "android:device": "expo run:android --device",
-    "android:release": "cd android && ./gradlew :app:assembleRelease",
-    "android:release:install": "adb install -r android/app/build/outputs/apk/release/app-release.apk",
-    "ios": "expo run:ios",
-    "web": "expo start --web",
+    "dev": "expo start --dev-client",
+    "dev:clear": "expo start --dev-client --clear",
+    "prebuild": "expo prebuild --platform android --no-install",
+    "build:device": "expo run:android --device",
+    "build:release": "cd android && ./gradlew :app:assembleRelease",
+    "install:release": "adb install -r android/app/build/outputs/apk/release/app-release.apk",
     "lint": "expo lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:all": "prettier --write . && tsc --noEmit && expo lint"
   },
   "dependencies": {
     "@expo-google-fonts/noto-serif": "^0.4.2",

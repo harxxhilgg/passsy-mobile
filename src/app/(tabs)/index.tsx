@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PasswordDisplayCard } from "@/components/generator/password-display-card";
 import { PasswordParameters } from "@/components/generator/password-parameters";
 import { Text } from "@/components/ui/text";
+import { SavePasswordSheet } from "@/components/vault/save-password-sheet";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { SERIF_FONT } from "@/lib/fonts";
 import { calcStrength, DEFAULT_LENGTH, generatePassword } from "@/lib/password";
@@ -15,13 +16,13 @@ export default function GenerateScreen() {
   const { colors } = useAppColors();
 
   const [length, setLength] = useState(DEFAULT_LENGTH);
-  const [withNumbers, setWithNumbers] = useState(true);
-  const [withSymbols, setWithSymbols] = useState(true);
-  const [password, setPassword] = useState(() => generatePassword(DEFAULT_LENGTH, true, true));
+  const [withNumbers, setWithNumbers] = useState(false);
+  const [withSymbols, setWithSymbols] = useState(false);
+  const [password, setPassword] = useState(() => generatePassword(DEFAULT_LENGTH, false, false));
   const [copied, setCopied] = useState(false);
+  const [isSaveSheetOpen, setIsSaveSheetOpen] = useState(false);
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
     return () => {
       if (copyTimerRef.current) {
@@ -93,13 +94,11 @@ export default function GenerateScreen() {
 
         <PasswordDisplayCard
           password={password}
-          length={length}
-          withNumbers={withNumbers}
-          withSymbols={withSymbols}
           strengthScore={strengthScore}
           copied={copied}
           onRegenerate={handleRegenerate}
           onCopy={() => void handleCopy()}
+          onSave={() => setIsSaveSheetOpen(true)}
         />
 
         <PasswordParameters
@@ -111,6 +110,12 @@ export default function GenerateScreen() {
           onToggleSymbols={handleToggleSymbols}
         />
       </ScrollView>
+
+      <SavePasswordSheet
+        visible={isSaveSheetOpen}
+        initialPassword={password}
+        onDismiss={() => setIsSaveSheetOpen(false)}
+      />
     </SafeAreaView>
   );
 }

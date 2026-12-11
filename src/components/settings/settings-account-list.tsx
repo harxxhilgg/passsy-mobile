@@ -1,6 +1,6 @@
 import { Text as ComposeText, ListItem, RNHostView } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
-import { Info, User } from "lucide-react-native";
+import { User } from "lucide-react-native";
 import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -10,14 +10,13 @@ import { useAppColors } from "@/hooks/use-app-colors";
 interface SettingsAccountListProps {
   name: string | null;
   email: string | null;
-  appVersion: string;
 }
 
-export function SettingsAccountList({ name, email, appVersion }: SettingsAccountListProps) {
+export function SettingsAccountList({ name, email }: SettingsAccountListProps) {
   const { colors } = useAppColors();
 
   return (
-    <View className="gap-6 pt-2">
+    <View className="pt-2">
       <SettingsSection title="Account">
         <ListItem
           colors={{ containerColor: colors.surfaceContainer }}
@@ -56,27 +55,6 @@ export function SettingsAccountList({ name, email, appVersion }: SettingsAccount
           <ListItem.HeadlineContent>
             <ComposeText>Signed in with Google</ComposeText>
           </ListItem.HeadlineContent>
-        </ListItem>
-      </SettingsSection>
-
-      <SettingsSection title="App Info">
-        <ListItem
-          colors={{ containerColor: colors.surfaceContainer }}
-          modifiers={[fillMaxWidth(), clip(getGroupedItemShape(0, 1))]}
-        >
-          <ListItem.LeadingContent>
-            <RNHostView matchContents>
-              <Info size={20} color={colors.onSurfaceVariant} />
-            </RNHostView>
-          </ListItem.LeadingContent>
-
-          <ListItem.HeadlineContent>
-            <ComposeText>App version</ComposeText>
-          </ListItem.HeadlineContent>
-
-          <ListItem.TrailingContent>
-            <ComposeText color={colors.onSurfaceVariant}>v{appVersion}</ComposeText>
-          </ListItem.TrailingContent>
         </ListItem>
       </SettingsSection>
     </View>
