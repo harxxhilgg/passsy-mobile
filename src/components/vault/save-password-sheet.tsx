@@ -121,18 +121,18 @@ function SavePasswordSheetContent({
     try {
       const saved = record
         ? await updateVaultRecord({
-          id: record.id,
-          site: trimmedSite,
-          email: trimmedEmail,
-          username: trimmedUsername || undefined,
-          password: currentPassword,
-        })
+            id: record.id,
+            site: trimmedSite,
+            email: trimmedEmail,
+            username: trimmedUsername || undefined,
+            password: currentPassword,
+          })
         : await saveVaultRecord({
-          site: trimmedSite,
-          email: trimmedEmail,
-          username: trimmedUsername || undefined,
-          password: currentPassword,
-        });
+            site: trimmedSite,
+            email: trimmedEmail,
+            username: trimmedUsername || undefined,
+            password: currentPassword,
+          });
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (Platform.OS === "android") {
