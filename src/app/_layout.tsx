@@ -7,10 +7,10 @@ import {
   useFonts,
 } from "@expo-google-fonts/playfair-display";
 import {
+  ContainedLoadingIndicator,
   FilledTonalIconButton,
   Host,
-  LoadingIndicator,
-  RNHostView,
+  RNHostView
 } from "@expo/ui/jetpack-compose";
 import { clip, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
@@ -59,6 +59,19 @@ export default function RootLayout() {
   useEffect(() => {
     return initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    const url = process.env.EXPO_PUBLIC_SUPABASE_A_URL;
+    const key = process.env.EXPO_PUBLIC_SUPABASE_A_KEY;
+    if (!url || !key) return;
+
+    void fetch(`${url}/rest/v1/keep_alive?select=status&limit=1`, {
+      headers: {
+        apikey: key,
+        ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+      },
+    }).catch(() => { });
+  }, []);
 
   useEffect(() => {
     if (!isLoading && (fontsLoaded || fontError)) {
@@ -111,7 +124,7 @@ export default function RootLayout() {
             colorScheme={isDark ? "dark" : "light"}
             seedColor={seedColor}
           >
-            <LoadingIndicator color={colors.primary} modifiers={[size(56, 56)]} />
+            <ContainedLoadingIndicator color={colors.primary} modifiers={[size(56, 56)]} />
           </Host>
         </View>
       ) : (

@@ -30,7 +30,7 @@ export default function AccountScreen() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const appVersion = Constants.expoConfig?.version ?? "0.3.0";
+  const appVersion = Constants.expoConfig?.version;
 
   const handleToggleAppLock = async (nextEnabled: boolean) => {
     if (isAuthenticating) return;
@@ -93,7 +93,7 @@ export default function AccountScreen() {
           onToggleAppLock={(checked) => void handleToggleAppLock(checked)}
         />
 
-        <AppVersionSection appVersion={appVersion} />
+        <AppVersionSection appVersion={appVersion!} />
 
         <View className="gap-2 px-5">
           <Info size={16} color={colors.onSurfaceVariant} />
