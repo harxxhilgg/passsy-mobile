@@ -45,7 +45,7 @@ export function PasswordParameters({
             horizontalArrangement="spaceBetween"
             verticalAlignment="center"
           >
-            <ComposeText>Length</ComposeText>
+            <ComposeText style={{ fontWeight: "600" }}>Length</ComposeText>
 
             <RNHostView matchContents>
               <View
@@ -94,12 +94,8 @@ export function PasswordParameters({
         ]}
       >
         <ListItem.HeadlineContent>
-          <ComposeText>Numbers</ComposeText>
+          <ComposeText style={{ fontWeight: "600" }}>Numbers</ComposeText>
         </ListItem.HeadlineContent>
-
-        <ListItem.SupportingContent>
-          <ComposeText>0–9</ComposeText>
-        </ListItem.SupportingContent>
 
         <ListItem.TrailingContent>
           <Switch value={withNumbers} onCheckedChange={onToggleNumbers} />
@@ -116,12 +112,8 @@ export function PasswordParameters({
         ]}
       >
         <ListItem.HeadlineContent>
-          <ComposeText>Symbols</ComposeText>
+          <ComposeText style={{ fontWeight: "600" }}>Symbols</ComposeText>
         </ListItem.HeadlineContent>
-
-        <ListItem.SupportingContent>
-          <ComposeText>!@#$%^&amp;*</ComposeText>
-        </ListItem.SupportingContent>
 
         <ListItem.TrailingContent>
           <Switch value={withSymbols} onCheckedChange={onToggleSymbols} />
