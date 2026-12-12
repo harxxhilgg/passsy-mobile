@@ -17,6 +17,7 @@ import { PortalHost } from "@rn-primitives/portal";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { ArrowLeft } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useEffect } from "react";
@@ -55,6 +56,12 @@ export default function RootLayout() {
   useEffect(() => {
     setColorScheme(themeMode);
   }, [setColorScheme, themeMode]);
+
+  useEffect(() => {
+    if (colors.background) {
+      void SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+    }
+  }, [colors.background]);
 
   useEffect(() => {
     return initialize();
@@ -111,8 +118,18 @@ export default function RootLayout() {
     ),
   };
 
+  const baseTheme = isDark ? DarkTheme : DefaultTheme;
+  const navigationTheme = {
+    ...baseTheme,
+    colors: {
+      ...baseTheme.colors,
+      background: colors.background,
+      card: colors.background,
+    },
+  };
+
   return (
-    <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navigationTheme}>
       <StatusBar style={isDark ? "light" : "dark"} />
 
       {!isAppReady ? (
@@ -129,37 +146,44 @@ export default function RootLayout() {
           </Host>
         </View>
       ) : (
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={!isAuthenticated}>
-            <Stack.Screen name="index" />
-          </Stack.Protected>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}
+          >
+            <Stack.Protected guard={!isAuthenticated}>
+              <Stack.Screen name="index" />
+            </Stack.Protected>
 
-          <Stack.Protected guard={isAuthenticated}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="account"
-              options={{
-                ...headerOptions,
-                title: "Account",
-              }}
-            />
-            <Stack.Screen
-              name="appearance"
-              options={{
-                ...headerOptions,
-                title: "Appearance",
-              }}
-            />
-            <Stack.Screen
-              name="vault/[id]"
-              options={{
-                headerShown: false,
-              }}
-            />
-          </Stack.Protected>
+            <Stack.Protected guard={isAuthenticated}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="account"
+                options={{
+                  ...headerOptions,
+                  title: "Account",
+                }}
+              />
+              <Stack.Screen
+                name="appearance"
+                options={{
+                  ...headerOptions,
+                  title: "Appearance",
+                }}
+              />
+              <Stack.Screen
+                name="vault/[id]"
+                options={{
+                  headerShown: false,
+                }}
+              />
+            </Stack.Protected>
 
-          <Stack.Screen name="auth/callback" />
-        </Stack>
+            <Stack.Screen name="auth/callback" />
+          </Stack>
+        </View>
       )}
 
       <AppLockGate isAuthenticated={isAppReady && isAuthenticated} />
