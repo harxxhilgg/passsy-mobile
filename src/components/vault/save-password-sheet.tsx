@@ -26,12 +26,13 @@ import {
 import * as Haptics from "expo-haptics";
 import { Eye, EyeOff, Info, Sparkles } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Platform, ToastAndroid } from "react-native";
+import { Platform, ToastAndroid, View } from "react-native";
 
 import { useAppColors } from "@/hooks/use-app-colors";
 import { SERIF_FONT } from "@/lib/fonts";
 import { generatePassword } from "@/lib/password";
 import { saveVaultRecord, updateVaultRecord, type VaultRecord } from "@/lib/vault";
+import { useSecurityActivityStore } from "@/stores/security-activity-store";
 
 interface SavePasswordSheetProps {
   visible: boolean;
@@ -135,6 +136,12 @@ function SavePasswordSheetContent({
           });
 
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      useSecurityActivityStore.getState().logActivity({
+        recordId: saved.id,
+        site: saved.site,
+        action: isEditing ? "updated" : "added",
+        passwordLength: saved.passwordLength,
+      });
       if (Platform.OS === "android") {
         ToastAndroid.show(
           isEditing ? "Password updated" : "Password saved to vault",
@@ -151,193 +158,195 @@ function SavePasswordSheetContent({
   };
 
   return (
-    <Host colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-      <ModalBottomSheet
-        onDismissRequest={onDismiss}
-        skipPartiallyExpanded
-        containerColor={colors.surfaceContainerLow}
-        contentColor={colors.onSurface}
-      >
-        <Column
-          modifiers={[fillMaxWidth(), verticalScroll(), imePadding(), padding(20, 4, 20, 80)]}
-          verticalArrangement={{ spacedBy: 14 }}
+    <View pointerEvents="box-none" style={{ position: "absolute", width: 0, height: 0 }}>
+      <Host colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+        <ModalBottomSheet
+          onDismissRequest={onDismiss}
+          skipPartiallyExpanded
+          containerColor={colors.surfaceContainerLow}
+          contentColor={colors.onSurface}
         >
-          <Column verticalArrangement={{ spacedBy: 2 }}>
-            <ComposeText
-              style={{ typography: "headlineSmall", fontFamily: SERIF_FONT.semiBold }}
-              color={colors.onBackground}
-            >
-              {isEditing ? "Edit password" : "Save password"}
-            </ComposeText>
-
-            <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
-              {isEditing
-                ? "Update encrypted credentials in your vault."
-                : "Store encrypted credentials in your vault."}
-            </ComposeText>
-          </Column>
-
-          <OutlinedTextField
-            value={siteState}
-            onValueChange={(text) => {
-              siteRef.current = text;
-            }}
-            singleLine
-            keyboardOptions={{
-              capitalization: "none",
-              autoCorrectEnabled: false,
-              imeAction: "next",
-            }}
-            modifiers={[fillMaxWidth()]}
+          <Column
+            modifiers={[fillMaxWidth(), verticalScroll(), imePadding(), padding(20, 4, 20, 80)]}
+            verticalArrangement={{ spacedBy: 14 }}
           >
-            <OutlinedTextField.Label>
-              <ComposeText>Site</ComposeText>
-            </OutlinedTextField.Label>
+            <Column verticalArrangement={{ spacedBy: 2 }}>
+              <ComposeText
+                style={{ typography: "headlineSmall", fontFamily: SERIF_FONT.semiBold }}
+                color={colors.onBackground}
+              >
+                {isEditing ? "Edit password" : "Save password"}
+              </ComposeText>
 
-            <OutlinedTextField.Placeholder>
-              <ComposeText>github.com</ComposeText>
-            </OutlinedTextField.Placeholder>
-          </OutlinedTextField>
+              <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
+                {isEditing
+                  ? "Update encrypted credentials in your vault."
+                  : "Store encrypted credentials in your vault."}
+              </ComposeText>
+            </Column>
 
-          <OutlinedTextField
-            value={emailState}
-            onValueChange={(text) => {
-              emailRef.current = text;
-            }}
-            singleLine
-            keyboardOptions={{
-              keyboardType: "email",
-              capitalization: "none",
-              autoCorrectEnabled: false,
-              imeAction: "next",
-            }}
-            modifiers={[fillMaxWidth()]}
-          >
-            <OutlinedTextField.Label>
-              <ComposeText>Email</ComposeText>
-            </OutlinedTextField.Label>
-
-            <OutlinedTextField.Placeholder>
-              <ComposeText>you@example.com</ComposeText>
-            </OutlinedTextField.Placeholder>
-          </OutlinedTextField>
-
-          <OutlinedTextField
-            value={usernameState}
-            onValueChange={(text) => {
-              usernameRef.current = text;
-            }}
-            singleLine
-            keyboardOptions={{
-              capitalization: "none",
-              autoCorrectEnabled: false,
-              imeAction: "next",
-            }}
-            modifiers={[fillMaxWidth()]}
-          >
-            <OutlinedTextField.Label>
-              <ComposeText>Username (optional)</ComposeText>
-            </OutlinedTextField.Label>
-
-            <OutlinedTextField.Placeholder>
-              <ComposeText>@handle</ComposeText>
-            </OutlinedTextField.Placeholder>
-          </OutlinedTextField>
-
-          <Row
-            modifiers={[fillMaxWidth()]}
-            horizontalArrangement={{ spacedBy: 8 }}
-            verticalAlignment="center"
-          >
             <OutlinedTextField
-              ref={passwordFieldRef}
-              value={passwordState}
+              value={siteState}
               onValueChange={(text) => {
-                passwordRef.current = text;
+                siteRef.current = text;
               }}
               singleLine
-              visualTransformation={showPassword ? "none" : "password"}
               keyboardOptions={{
-                keyboardType: "password",
                 capitalization: "none",
                 autoCorrectEnabled: false,
-                imeAction: "done",
+                imeAction: "next",
               }}
-              modifiers={[weight(1)]}
+              modifiers={[fillMaxWidth()]}
             >
               <OutlinedTextField.Label>
-                <ComposeText>Password</ComposeText>
+                <ComposeText>Site</ComposeText>
               </OutlinedTextField.Label>
 
-              <OutlinedTextField.TrailingIcon>
-                <IconButton
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  modifiers={[size(40, 40)]}
-                >
-                  <RNHostView matchContents>
-                    {showPassword ? (
-                      <EyeOff size={18} color={colors.onSurfaceVariant} />
-                    ) : (
-                      <Eye size={18} color={colors.onSurfaceVariant} />
-                    )}
-                  </RNHostView>
-                </IconButton>
-              </OutlinedTextField.TrailingIcon>
+              <OutlinedTextField.Placeholder>
+                <ComposeText>github.com</ComposeText>
+              </OutlinedTextField.Placeholder>
             </OutlinedTextField>
 
-            <FilledTonalIconButton
-              onClick={handleGenerateStrongPassword}
-              colors={{
-                containerColor: colors.secondaryContainer,
-                contentColor: colors.onSecondaryContainer,
+            <OutlinedTextField
+              value={emailState}
+              onValueChange={(text) => {
+                emailRef.current = text;
               }}
-              modifiers={[padding(0, 7, 0, 0), size(52, 52), clip(Shapes.RoundedCorner(16))]}
+              singleLine
+              keyboardOptions={{
+                keyboardType: "email",
+                capitalization: "none",
+                autoCorrectEnabled: false,
+                imeAction: "next",
+              }}
+              modifiers={[fillMaxWidth()]}
+            >
+              <OutlinedTextField.Label>
+                <ComposeText>Email</ComposeText>
+              </OutlinedTextField.Label>
+
+              <OutlinedTextField.Placeholder>
+                <ComposeText>you@example.com</ComposeText>
+              </OutlinedTextField.Placeholder>
+            </OutlinedTextField>
+
+            <OutlinedTextField
+              value={usernameState}
+              onValueChange={(text) => {
+                usernameRef.current = text;
+              }}
+              singleLine
+              keyboardOptions={{
+                capitalization: "none",
+                autoCorrectEnabled: false,
+                imeAction: "next",
+              }}
+              modifiers={[fillMaxWidth()]}
+            >
+              <OutlinedTextField.Label>
+                <ComposeText>Username (optional)</ComposeText>
+              </OutlinedTextField.Label>
+
+              <OutlinedTextField.Placeholder>
+                <ComposeText>@handle</ComposeText>
+              </OutlinedTextField.Placeholder>
+            </OutlinedTextField>
+
+            <Row
+              modifiers={[fillMaxWidth()]}
+              horizontalArrangement={{ spacedBy: 8 }}
+              verticalAlignment="center"
+            >
+              <OutlinedTextField
+                ref={passwordFieldRef}
+                value={passwordState}
+                onValueChange={(text) => {
+                  passwordRef.current = text;
+                }}
+                singleLine
+                visualTransformation={showPassword ? "none" : "password"}
+                keyboardOptions={{
+                  keyboardType: "password",
+                  capitalization: "none",
+                  autoCorrectEnabled: false,
+                  imeAction: "done",
+                }}
+                modifiers={[weight(1)]}
+              >
+                <OutlinedTextField.Label>
+                  <ComposeText>Password</ComposeText>
+                </OutlinedTextField.Label>
+
+                <OutlinedTextField.TrailingIcon>
+                  <IconButton
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    modifiers={[size(40, 40)]}
+                  >
+                    <RNHostView matchContents>
+                      {showPassword ? (
+                        <EyeOff size={18} color={colors.onSurfaceVariant} />
+                      ) : (
+                        <Eye size={18} color={colors.onSurfaceVariant} />
+                      )}
+                    </RNHostView>
+                  </IconButton>
+                </OutlinedTextField.TrailingIcon>
+              </OutlinedTextField>
+
+              <FilledTonalIconButton
+                onClick={handleGenerateStrongPassword}
+                colors={{
+                  containerColor: colors.secondaryContainer,
+                  contentColor: colors.onSecondaryContainer,
+                }}
+                modifiers={[padding(0, 7, 0, 0), size(52, 52), clip(Shapes.RoundedCorner(16))]}
+              >
+                <RNHostView matchContents>
+                  <Sparkles size={20} color={colors.onSecondaryContainer} />
+                </RNHostView>
+              </FilledTonalIconButton>
+            </Row>
+
+            {errorMessage ? (
+              <ComposeText style={{ typography: "bodySmall" }} color={colors.error}>
+                {errorMessage}
+              </ComposeText>
+            ) : null}
+
+            <Button
+              modifiers={[fillMaxWidth(), clip(Shapes.RoundedCorner(16))]}
+              contentPadding={{ top: 14, bottom: 14, start: 20, end: 20 }}
+              enabled={!isSaving}
+              colors={{
+                containerColor: colors.primary,
+                contentColor: colors.onPrimary,
+              }}
+              onClick={() => void handleSave()}
+            >
+              {isSaving ? (
+                <LoadingIndicator modifiers={[size(20, 20)]} color={colors.onPrimary} />
+              ) : (
+                <ComposeText style={{ typography: "labelLarge" }}>
+                  {isEditing ? "Save changes" : "Save password"}
+                </ComposeText>
+              )}
+            </Button>
+
+            <Column
+              modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
+              verticalArrangement={{ spacedBy: 8 }}
             >
               <RNHostView matchContents>
-                <Sparkles size={20} color={colors.onSecondaryContainer} />
+                <Info size={16} color={colors.onSurfaceVariant} />
               </RNHostView>
-            </FilledTonalIconButton>
-          </Row>
 
-          {errorMessage ? (
-            <ComposeText style={{ typography: "bodySmall" }} color={colors.error}>
-              {errorMessage}
-            </ComposeText>
-          ) : null}
-
-          <Button
-            modifiers={[fillMaxWidth(), clip(Shapes.RoundedCorner(16))]}
-            contentPadding={{ top: 14, bottom: 14, start: 20, end: 20 }}
-            enabled={!isSaving}
-            colors={{
-              containerColor: colors.primary,
-              contentColor: colors.onPrimary,
-            }}
-            onClick={() => void handleSave()}
-          >
-            {isSaving ? (
-              <LoadingIndicator modifiers={[size(20, 20)]} color={colors.onPrimary} />
-            ) : (
-              <ComposeText style={{ typography: "labelLarge" }}>
-                {isEditing ? "Save changes" : "Save password"}
+              <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
+                Make sure that you&apos;re saving your current password for this site.
               </ComposeText>
-            )}
-          </Button>
-
-          <Column
-            modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
-            verticalArrangement={{ spacedBy: 8 }}
-          >
-            <RNHostView matchContents>
-              <Info size={16} color={colors.onSurfaceVariant} />
-            </RNHostView>
-
-            <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
-              Make sure that you&apos;re saving your current password for this site.
-            </ComposeText>
+            </Column>
           </Column>
-        </Column>
-      </ModalBottomSheet>
-    </Host>
+        </ModalBottomSheet>
+      </Host>
+    </View>
   );
 }

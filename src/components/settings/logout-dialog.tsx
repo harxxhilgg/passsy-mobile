@@ -94,6 +94,10 @@ export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: Lo
                     },
                   })}
                   contentPadding={{ top: 12, bottom: 12, start: 16, end: 16 }}
+                  colors={{
+                    containerColor: colors.surfaceContainer,
+                    contentColor: colors.onSurface,
+                  }}
                   onClick={onDismiss}
                 >
                   <ComposeText style={{ typography: "labelLarge" }}>Cancel</ComposeText>

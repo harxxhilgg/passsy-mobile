@@ -1,9 +1,9 @@
 import {
   Text as ComposeText,
-  DockedSearchBar,
   FilledTonalIconButton,
   Host,
   RNHostView,
+  TextField,
 } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
 import { Plus, Search } from "lucide-react-native";
@@ -28,17 +28,32 @@ export function VaultSearchBar({ onChangeText, onPressAdd }: VaultSearchBarProps
           colorScheme={isDark ? "dark" : "light"}
           seedColor={seedColor}
         >
-          <DockedSearchBar onQueryChange={onChangeText} modifiers={[fillMaxWidth()]}>
-            <DockedSearchBar.LeadingIcon>
+          <TextField
+            singleLine
+            modifiers={[fillMaxWidth(), clip(Shapes.Circle)]}
+            colors={{
+              focusedContainerColor: colors.surfaceContainer,
+              unfocusedContainerColor: colors.surfaceContainer,
+              focusedIndicatorColor: "transparent",
+              unfocusedIndicatorColor: "transparent",
+              focusedTextColor: colors.onSurface,
+              unfocusedTextColor: colors.onSurface,
+              focusedPlaceholderColor: colors.onSurfaceVariant,
+              unfocusedPlaceholderColor: colors.onSurfaceVariant,
+              cursorColor: colors.primary,
+            }}
+            onValueChange={onChangeText}
+          >
+            <TextField.LeadingIcon>
               <RNHostView matchContents>
                 <Search size={18} color={colors.onSurfaceVariant} />
               </RNHostView>
-            </DockedSearchBar.LeadingIcon>
+            </TextField.LeadingIcon>
 
-            <DockedSearchBar.Placeholder>
+            <TextField.Placeholder>
               <ComposeText>Search vault...</ComposeText>
-            </DockedSearchBar.Placeholder>
-          </DockedSearchBar>
+            </TextField.Placeholder>
+          </TextField>
         </Host>
       </View>
 
@@ -49,10 +64,10 @@ export function VaultSearchBar({ onChangeText, onPressAdd }: VaultSearchBarProps
             containerColor: colors.surfaceContainer,
             contentColor: colors.onSurface,
           }}
-          modifiers={[size(48, 48), clip(Shapes.RoundedCorner(16))]}
+          modifiers={[size(56, 56), clip(Shapes.Circle)]}
         >
           <RNHostView matchContents>
-            <Plus size={20} color={colors.onSurface} />
+            <Plus size={22} color={colors.onSurface} />
           </RNHostView>
         </FilledTonalIconButton>
       </Host>

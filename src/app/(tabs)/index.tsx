@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PasswordDisplayCard } from "@/components/generator/password-display-card";
 import { PasswordParameters } from "@/components/generator/password-parameters";
+import { TabTransitionView } from "@/components/ui/tab-transition-view";
 import { Text } from "@/components/ui/text";
 import { SavePasswordSheet } from "@/components/vault/save-password-sheet";
 import { useAppColors } from "@/hooks/use-app-colors";
@@ -79,37 +80,39 @@ export default function GenerateScreen() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView className="flex-1" contentContainerClassName="gap-6 pb-8 pt-3">
-        <View className="gap-1 px-4">
-          <Text
-            style={{ color: colors.onBackground, fontFamily: SERIF_FONT.semiBold }}
-            className="text-3xl"
-          >
-            Generator
-          </Text>
-          <Text style={{ color: colors.onSurfaceVariant }} className="text-sm">
-            Create a cryptographically secure password.
-          </Text>
-        </View>
+      <TabTransitionView>
+        <ScrollView className="flex-1" contentContainerClassName="gap-6 pb-8 pt-3">
+          <View className="gap-1 px-4">
+            <Text
+              style={{ color: colors.onBackground, fontFamily: SERIF_FONT.semiBold }}
+              className="text-3xl"
+            >
+              Generator
+            </Text>
+            <Text style={{ color: colors.onSurfaceVariant }} className="text-sm">
+              Create a cryptographically secure password.
+            </Text>
+          </View>
 
-        <PasswordDisplayCard
-          password={password}
-          strengthScore={strengthScore}
-          copied={copied}
-          onRegenerate={handleRegenerate}
-          onCopy={() => void handleCopy()}
-          onSave={() => setIsSaveSheetOpen(true)}
-        />
+          <PasswordDisplayCard
+            password={password}
+            strengthScore={strengthScore}
+            copied={copied}
+            onRegenerate={handleRegenerate}
+            onCopy={() => void handleCopy()}
+            onSave={() => setIsSaveSheetOpen(true)}
+          />
 
-        <PasswordParameters
-          length={length}
-          withNumbers={withNumbers}
-          withSymbols={withSymbols}
-          onChangeLength={handleChangeLength}
-          onToggleNumbers={handleToggleNumbers}
-          onToggleSymbols={handleToggleSymbols}
-        />
-      </ScrollView>
+          <PasswordParameters
+            length={length}
+            withNumbers={withNumbers}
+            withSymbols={withSymbols}
+            onChangeLength={handleChangeLength}
+            onToggleNumbers={handleToggleNumbers}
+            onToggleSymbols={handleToggleSymbols}
+          />
+        </ScrollView>
+      </TabTransitionView>
 
       <SavePasswordSheet
         visible={isSaveSheetOpen}
