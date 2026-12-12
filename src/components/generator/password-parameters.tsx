@@ -97,6 +97,15 @@ export function PasswordParameters({
           <ComposeText style={{ fontWeight: "600" }}>Numbers</ComposeText>
         </ListItem.HeadlineContent>
 
+        <ListItem.SupportingContent>
+          <ComposeText
+            color={colors.onSurfaceVariant}
+            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
+          >
+            0-9
+          </ComposeText>
+        </ListItem.SupportingContent>
+
         <ListItem.TrailingContent>
           <Switch value={withNumbers} onCheckedChange={onToggleNumbers} />
         </ListItem.TrailingContent>
@@ -114,6 +123,15 @@ export function PasswordParameters({
         <ListItem.HeadlineContent>
           <ComposeText style={{ fontWeight: "600" }}>Symbols</ComposeText>
         </ListItem.HeadlineContent>
+
+        <ListItem.SupportingContent>
+          <ComposeText
+            color={colors.onSurfaceVariant}
+            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
+          >
+            !@#$%^&amp;*
+          </ComposeText>
+        </ListItem.SupportingContent>
 
         <ListItem.TrailingContent>
           <Switch value={withSymbols} onCheckedChange={onToggleSymbols} />

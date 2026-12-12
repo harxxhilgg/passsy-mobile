@@ -7,48 +7,50 @@ import { useColorScheme } from "nativewind";
 
 import { useAppearanceStore } from "@/stores/appearance-store";
 
-const GOOGLE_NEUTRAL_SEED = "#5F6368";
+const DEFAULT_MINT_SEED = "#0E9F6E";
 
-const FALLBACK_LIGHT: Partial<MaterialColors> = {
-  primary: "#444746FF",
+const DEFAULT_LIGHT: Partial<MaterialColors> = {
+  primary: "#0E9F6EFF",
   onPrimary: "#FFFFFFFF",
-  primaryContainer: "#E3E3E3FF",
-  onPrimaryContainer: "#1F1F1FFF",
-  secondaryContainer: "#E3E3E3FF",
-  onSecondaryContainer: "#1F1F1FFF",
-  background: "#FAFAFAFF",
-  onBackground: "#1F1F1FFF",
-  surface: "#FAFAFAFF",
-  onSurface: "#1F1F1FFF",
-  surfaceContainer: "#F2F2F2FF",
-  surfaceContainerHigh: "#EBEBEBFF",
-  surfaceContainerLow: "#F7F7F7FF",
-  onSurfaceVariant: "#5E5E5EFF",
-  outline: "#747775FF",
-  outlineVariant: "#C4C7C5FF",
-  error: "#B3261EFF",
+  primaryContainer: "#D1FAE5FF",
+  onPrimaryContainer: "#065F46FF",
+  secondaryContainer: "#DCE4DFFF",
+  onSecondaryContainer: "#14221BFF",
+  background: "#F4F7F5FF",
+  onBackground: "#141C18FF",
+  surface: "#F4F7F5FF",
+  onSurface: "#141C18FF",
+  surfaceContainer: "#E7ECE9FF",
+  surfaceContainerHigh: "#DCE4DFFF",
+  surfaceContainerHighest: "#D0DBD5FF",
+  surfaceContainerLow: "#EEF2EFFF",
+  onSurfaceVariant: "#55635CFF",
+  outline: "#7A8982FF",
+  outlineVariant: "#CDD7D1FF",
+  error: "#DC2626FF",
   onError: "#FFFFFFFF",
 };
 
-const FALLBACK_DARK: Partial<MaterialColors> = {
-  primary: "#C4C7C5FF",
-  onPrimary: "#1F1F1FFF",
-  primaryContainer: "#333537FF",
-  onPrimaryContainer: "#E3E3E3FF",
-  secondaryContainer: "#333537FF",
-  onSecondaryContainer: "#E3E3E3FF",
-  background: "#121212FF",
-  onBackground: "#E3E3E3FF",
-  surface: "#121212FF",
-  onSurface: "#E3E3E3FF",
-  surfaceContainer: "#1E1F20FF",
-  surfaceContainerHigh: "#28292AFF",
-  surfaceContainerLow: "#18191AFF",
-  onSurfaceVariant: "#A6A6A6FF",
-  outline: "#8E918FFF",
-  outlineVariant: "#444746FF",
-  error: "#F2B8B5FF",
-  onError: "#601410FF",
+const DEFAULT_DARK: Partial<MaterialColors> = {
+  primary: "#4ADE80FF",
+  onPrimary: "#082414FF",
+  primaryContainer: "#163829FF",
+  onPrimaryContainer: "#6EE7B7FF",
+  secondaryContainer: "#20252FFF",
+  onSecondaryContainer: "#E5E9F0FF",
+  background: "#0E1014FF",
+  onBackground: "#F1F4F8FF",
+  surface: "#0E1014FF",
+  onSurface: "#F1F4F8FF",
+  surfaceContainer: "#171B22FF",
+  surfaceContainerHigh: "#20252FFF",
+  surfaceContainerHighest: "#282E3AFF",
+  surfaceContainerLow: "#13161CFF",
+  onSurfaceVariant: "#8A93A2FF",
+  outline: "#525B6BFF",
+  outlineVariant: "#272D38FF",
+  error: "#F87171FF",
+  onError: "#450A0AFF",
 };
 
 export function useAppColors() {
@@ -60,17 +62,20 @@ export function useAppColors() {
 
   const material = useMaterialColors({
     colorScheme: isDark ? "dark" : "light",
-    seedColor: monetActive ? undefined : GOOGLE_NEUTRAL_SEED,
+    seedColor: monetActive ? undefined : DEFAULT_MINT_SEED,
   });
 
-  const colors = material ?? (isDark ? FALLBACK_DARK : FALLBACK_LIGHT);
+  const defaultPalette = isDark ? DEFAULT_DARK : DEFAULT_LIGHT;
+  const colors = monetActive
+    ? (material ?? defaultPalette)
+    : ({ ...material, ...defaultPalette } as MaterialColors);
 
   return {
     isDark,
     useDynamicColors,
     isDynamicColorAvailable,
     monetActive,
-    seedColor: monetActive ? undefined : GOOGLE_NEUTRAL_SEED,
+    seedColor: monetActive ? undefined : DEFAULT_MINT_SEED,
     colors: colors as MaterialColors,
   };
 }

@@ -69,7 +69,7 @@ export function VaultRecordList({
           </ListItem.HeadlineContent>
 
           <ListItem.SupportingContent>
-            <ComposeText>••••••••••</ComposeText>
+            <ComposeText style={{ letterSpacing: 2.5 }}>••••••••••</ComposeText>
           </ListItem.SupportingContent>
 
           <ListItem.TrailingContent>

@@ -86,6 +86,7 @@ export default function RootLayout() {
   const headerOptions = {
     headerShown: true,
     headerShadowVisible: false,
+    headerTitleAlign: "center" as const,
     headerStyle: {
       backgroundColor: colors.background,
     },
@@ -147,6 +148,12 @@ export default function RootLayout() {
               options={{
                 ...headerOptions,
                 title: "Appearance",
+              }}
+            />
+            <Stack.Screen
+              name="vault/[id]"
+              options={{
+                headerShown: false,
               }}
             />
           </Stack.Protected>
