@@ -3,18 +3,21 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { useAppColors } from "@/hooks/use-app-colors";
 
 export default function TabsLayout() {
-  const { colors } = useAppColors();
+  const { isDark, colors, monetActive } = useAppColors();
+  const selectedTabColor = monetActive ? colors.primary : colors.onSurface;
+  const indicatorColor = monetActive ? colors.secondaryContainer : isDark ? "#232833" : "#E4E7E6";
+  const rippleColor = monetActive ? colors.primaryContainer : colors.surfaceContainerHigh;
 
   return (
     <NativeTabs
       backgroundColor={colors.surfaceContainer}
-      indicatorColor={colors.secondaryContainer}
-      rippleColor={colors.primaryContainer}
+      indicatorColor={indicatorColor}
+      rippleColor={rippleColor}
       labelVisibilityMode="labeled"
-      iconColor={{ default: colors.onSurfaceVariant, selected: colors.primary }}
+      iconColor={{ default: colors.onSurfaceVariant, selected: selectedTabColor }}
       labelStyle={{
         default: { color: colors.onSurfaceVariant, fontWeight: "500" },
-        selected: { color: colors.primary, fontWeight: "700" },
+        selected: { color: selectedTabColor, fontWeight: "700" },
       }}
     >
       <NativeTabs.Trigger name="index">

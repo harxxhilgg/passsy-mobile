@@ -45,7 +45,7 @@ export function PasswordParameters({
             horizontalArrangement="spaceBetween"
             verticalAlignment="center"
           >
-            <ComposeText>Length</ComposeText>
+            <ComposeText style={{ fontWeight: "600" }}>Length</ComposeText>
 
             <RNHostView matchContents>
               <View
@@ -94,11 +94,16 @@ export function PasswordParameters({
         ]}
       >
         <ListItem.HeadlineContent>
-          <ComposeText>Numbers</ComposeText>
+          <ComposeText style={{ fontWeight: "600" }}>Numbers</ComposeText>
         </ListItem.HeadlineContent>
 
         <ListItem.SupportingContent>
-          <ComposeText>0–9</ComposeText>
+          <ComposeText
+            color={colors.onSurfaceVariant}
+            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
+          >
+            0-9
+          </ComposeText>
         </ListItem.SupportingContent>
 
         <ListItem.TrailingContent>
@@ -116,11 +121,16 @@ export function PasswordParameters({
         ]}
       >
         <ListItem.HeadlineContent>
-          <ComposeText>Symbols</ComposeText>
+          <ComposeText style={{ fontWeight: "600" }}>Symbols</ComposeText>
         </ListItem.HeadlineContent>
 
         <ListItem.SupportingContent>
-          <ComposeText>!@#$%^&amp;*</ComposeText>
+          <ComposeText
+            color={colors.onSurfaceVariant}
+            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
+          >
+            !@#$%^&amp;*
+          </ComposeText>
         </ListItem.SupportingContent>
 
         <ListItem.TrailingContent>

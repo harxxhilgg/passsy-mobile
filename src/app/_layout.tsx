@@ -7,9 +7,9 @@ import {
   useFonts,
 } from "@expo-google-fonts/playfair-display";
 import {
+  ContainedLoadingIndicator,
   FilledTonalIconButton,
   Host,
-  LoadingIndicator,
   RNHostView,
 } from "@expo/ui/jetpack-compose";
 import { clip, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
@@ -61,6 +61,19 @@ export default function RootLayout() {
   }, [initialize]);
 
   useEffect(() => {
+    const url = process.env.EXPO_PUBLIC_SUPABASE_A_URL;
+    const key = process.env.EXPO_PUBLIC_SUPABASE_A_KEY;
+    if (!url || !key) return;
+
+    void fetch(`${url}/rest/v1/keep_alive?select=status&limit=1`, {
+      headers: {
+        apikey: key,
+        ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+      },
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!isLoading && (fontsLoaded || fontError)) {
       void SplashScreen.hideAsync();
     }
@@ -73,6 +86,7 @@ export default function RootLayout() {
   const headerOptions = {
     headerShown: true,
     headerShadowVisible: false,
+    headerTitleAlign: "center" as const,
     headerStyle: {
       backgroundColor: colors.background,
     },
@@ -111,7 +125,7 @@ export default function RootLayout() {
             colorScheme={isDark ? "dark" : "light"}
             seedColor={seedColor}
           >
-            <LoadingIndicator color={colors.primary} modifiers={[size(56, 56)]} />
+            <ContainedLoadingIndicator color={colors.primary} modifiers={[size(56, 56)]} />
           </Host>
         </View>
       ) : (
@@ -134,6 +148,12 @@ export default function RootLayout() {
               options={{
                 ...headerOptions,
                 title: "Appearance",
+              }}
+            />
+            <Stack.Screen
+              name="vault/[id]"
+              options={{
+                headerShown: false,
               }}
             />
           </Stack.Protected>
