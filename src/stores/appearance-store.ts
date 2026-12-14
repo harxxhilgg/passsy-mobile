@@ -1,6 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+
+import { mmkvStorage } from "@/lib/mmkv";
 
 export type ThemeMode = "system" | "light" | "dark";
 
@@ -21,7 +22,7 @@ export const useAppearanceStore = create<AppearanceState>()(
     }),
     {
       name: "passsy-appearance",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => mmkvStorage),
     },
   ),
 );

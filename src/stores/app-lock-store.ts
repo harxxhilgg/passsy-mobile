@@ -1,8 +1,9 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as LocalAuthentication from "expo-local-authentication";
 import { Platform } from "react-native";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+
+import { mmkvStorage } from "@/lib/mmkv";
 
 interface AppLockState {
   appLockEnabled: boolean;
@@ -76,7 +77,7 @@ export const useAppLockStore = create<AppLockState>()(
     }),
     {
       name: "passsy-app-lock",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => mmkvStorage),
       partialize: (state) => ({ appLockEnabled: state.appLockEnabled }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);
