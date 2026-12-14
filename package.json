@@ -1,29 +1,31 @@
 {
   "name": "passsy",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start --dev-client",
     "dev:clear": "expo start --dev-client --clear",
     "prebuild": "expo prebuild --platform android --no-install",
-    "build:device": "expo run:android --device",
+    "build:debug": "cd android && ./gradlew :app:assembleDebug",
+    "install:debug": "adb devices && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "build:release": "cd android && ./gradlew :app:assembleRelease",
-    "install:release": "adb install -r android/app/build/outputs/apk/release/app-release.apk",
+    "install:release": "adb devices && adb install -r android/app/build/outputs/apk/release/app-release.apk",
     "lint": "expo lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "check:all": "prettier --write . && tsc --noEmit && expo lint"
+    "test": "jest",
+    "check:all": "prettier --write . && tsc --noEmit && expo lint && jest"
   },
   "dependencies": {
     "@expo-google-fonts/noto-serif": "^0.4.2",
     "@expo-google-fonts/playfair-display": "^0.4.2",
     "@expo/ui": "~58.1.1",
-    "@react-native-async-storage/async-storage": "2.2.0",
     "@rn-primitives/portal": "^1.5.3",
     "@rn-primitives/slot": "^1.5.2",
     "@rn-primitives/switch": "^1.5.2",
     "@supabase/supabase-js": "^2.120.0",
+    "@types/jest": "30.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "expo": "~58.1.2",
@@ -45,6 +47,8 @@
     "expo-system-ui": "~58.0.7",
     "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.16",
     "lucide-react-native": "^1.88.0",
     "nativewind": "^4.2.7",
     "number-flow-react-native": "^0.5.1",
@@ -52,6 +56,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-mmkv": "^4.3.2",
     "react-native-nitro-google-signin": "^2.3.1",
     "react-native-nitro-modules": "^0.37.2",
     "react-native-reanimated": "4.7.1",
@@ -72,6 +77,12 @@
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "setupFilesAfterEnv": [
+      "./src/test/setup.ts"
+    ]
   },
   "private": true
 }
