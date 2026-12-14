@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   verify:
-    name: "Format, Typecheck & Lint"
+    name: "Format, Typecheck, Lint & Test"
     runs-on: ubuntu-latest
 
     steps:
@@ -54,6 +54,11 @@ jobs:
         continue-on-error: true
         run: bun run lint
 
+      - name: Unit Tests
+        id: test
+        continue-on-error: true
+        run: bun run test
+
       - name: Post Quality Report
         if: always() && github.event_name == 'pull_request'
         uses: actions/github-script@v7
@@ -61,12 +66,14 @@ jobs:
           FORMAT: ${{ steps.format.outcome }}
           TYPECHECK: ${{ steps.typecheck.outcome }}
           LINT: ${{ steps.lint.outcome }}
+          TEST: ${{ steps.test.outcome }}
         with:
           script: |
             const checks = [
               ["Prettier Format Check", process.env.FORMAT],
               ["TypeScript Typecheck", process.env.TYPECHECK],
-              ["ESLint", process.env.LINT]
+              ["ESLint", process.env.LINT],
+              ["Unit Tests (Jest)", process.env.TEST]
             ];
 
             const allPassed = checks.every(
@@ -137,10 +144,12 @@ jobs:
           FORMAT: ${{ steps.format.outcome }}
           TYPECHECK: ${{ steps.typecheck.outcome }}
           LINT: ${{ steps.lint.outcome }}
+          TEST: ${{ steps.test.outcome }}
         run: |
           if [[ "$FORMAT" != "success" ||
                 "$TYPECHECK" != "success" ||
-                "$LINT" != "success" ]]; then
+                "$LINT" != "success" ||
+                "$TEST" != "success" ]]; then
             echo "Quality gate failed!"
             exit 1
           fi
