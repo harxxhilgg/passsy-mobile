@@ -2,22 +2,32 @@ import {
   Text as ComposeText,
   FilledTonalIconButton,
   Host,
+  IconButton,
   RNHostView,
   TextField,
+  type TextFieldRef,
 } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
-import { Plus, Search } from "lucide-react-native";
+import { Plus, Search, X } from "lucide-react-native";
+import { useRef } from "react";
 import { View } from "react-native";
 
 import { useAppColors } from "@/hooks/use-app-colors";
 
 interface VaultSearchBarProps {
+  value?: string;
   onChangeText: (text: string) => void;
   onPressAdd?: () => void;
 }
 
-export function VaultSearchBar({ onChangeText, onPressAdd }: VaultSearchBarProps) {
+export function VaultSearchBar({ value = "", onChangeText, onPressAdd }: VaultSearchBarProps) {
   const { isDark, seedColor, colors } = useAppColors();
+  const inputRef = useRef<TextFieldRef>(null);
+
+  const handleClear = () => {
+    void inputRef.current?.clear();
+    onChangeText("");
+  };
 
   return (
     <View className="flex-row items-center gap-2.5 px-4">
@@ -29,6 +39,7 @@ export function VaultSearchBar({ onChangeText, onPressAdd }: VaultSearchBarProps
           seedColor={seedColor}
         >
           <TextField
+            ref={inputRef}
             singleLine
             modifiers={[fillMaxWidth(), clip(Shapes.Circle)]}
             colors={{
@@ -51,8 +62,18 @@ export function VaultSearchBar({ onChangeText, onPressAdd }: VaultSearchBarProps
             </TextField.LeadingIcon>
 
             <TextField.Placeholder>
-              <ComposeText>Search vault...</ComposeText>
+              <ComposeText>Search records...</ComposeText>
             </TextField.Placeholder>
+
+            {value.length > 0 ? (
+              <TextField.TrailingIcon>
+                <IconButton onClick={handleClear} modifiers={[size(36, 36)]}>
+                  <RNHostView matchContents>
+                    <X size={18} color={colors.onSurfaceVariant} />
+                  </RNHostView>
+                </IconButton>
+              </TextField.TrailingIcon>
+            ) : null}
           </TextField>
         </Host>
       </View>

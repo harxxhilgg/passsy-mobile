@@ -1,4 +1,4 @@
-import * as Clipboard from "expo-clipboard";
+import { copyToClipboard } from "@/lib/clipboard";
 import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, ToastAndroid, View } from "react-native";
@@ -61,11 +61,11 @@ export default function GenerateScreen() {
   };
 
   const handleCopy = async () => {
-    await Clipboard.setStringAsync(password);
+    await copyToClipboard(password);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopied(true);
     if (Platform.OS === "android") {
-      ToastAndroid.show("Password copied to clipboard", ToastAndroid.SHORT);
+      ToastAndroid.show("Password copied (auto-clears in 30s)", ToastAndroid.SHORT);
     }
 
     if (copyTimerRef.current) {
@@ -89,6 +89,7 @@ export default function GenerateScreen() {
             >
               Generator
             </Text>
+
             <Text style={{ color: colors.onSurfaceVariant }} className="text-sm">
               Create a cryptographically secure password.
             </Text>
