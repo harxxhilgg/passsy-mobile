@@ -13,7 +13,7 @@ import {
   Shape,
 } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth, padding, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
-import * as Clipboard from "expo-clipboard";
+import { CLIPBOARD_AUTO_CLEAR_MS, copyToClipboard } from "@/lib/clipboard";
 import * as Haptics from "expo-haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
@@ -132,12 +132,15 @@ export default function CredentialDetailScreen() {
   const handleCopy = async (field: CopyField, value?: string) => {
     if (!value) return;
 
-    await Clipboard.setStringAsync(value);
+    const isPassword = field === "password";
+    await copyToClipboard(value, {
+      autoClearMs: isPassword ? CLIPBOARD_AUTO_CLEAR_MS : 0,
+    });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopiedField(field);
 
     const label = field.charAt(0).toUpperCase() + field.slice(1);
-    showToast(`${label} copied to clipboard`);
+    showToast(isPassword ? "Password copied (auto-clears in 30s)" : `${label} copied to clipboard`);
 
     if (copyTimerRef.current) {
       clearTimeout(copyTimerRef.current);

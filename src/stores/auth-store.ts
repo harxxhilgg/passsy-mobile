@@ -2,6 +2,8 @@ import type { Session, User } from "@supabase/supabase-js";
 import { create } from "zustand";
 
 import { signOutNativeGoogle, supabase } from "@/lib/supabase";
+import { useSecurityActivityStore } from "@/stores/security-activity-store";
+import { useVaultStore } from "@/stores/vault-store";
 
 export interface AuthUser {
   id: string;
@@ -71,7 +73,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        useVaultStore.getState().clearRecords();
+        useSecurityActivityStore.getState().clearActivities();
+      }
       set({
         session,
         user: mapSupabaseUser(session?.user ?? null),
@@ -97,6 +103,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       throw error;
     }
     await signOutNativeGoogle();
+    useVaultStore.getState().clearRecords();
+    useSecurityActivityStore.getState().clearActivities();
     set({ session: null, user: null });
   },
 }));

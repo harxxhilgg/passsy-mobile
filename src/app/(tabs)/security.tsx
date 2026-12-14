@@ -268,7 +268,6 @@ export default function SecurityScreen() {
                       filteredActivities.map((item, index) => {
                         const badge = getBadgeStyle(item.action);
                         const canOpen = item.action !== "deleted" && recordIds.has(item.recordId);
-                        const dotCount = Math.max(6, Math.min(12, item.passwordLength || 8));
                         const timeLabel = formatRelativeActivityTime(item.timestamp);
 
                         return (
@@ -322,15 +321,14 @@ export default function SecurityScreen() {
                                   </ComposeText>
                                 </Row>
 
-                                <ComposeText
-                                  color={colors.onSurfaceVariant}
-                                  style={{
-                                    typography: "bodySmall",
-                                    letterSpacing: item.action === "deleted" ? 0 : 2.5,
-                                  }}
-                                >
-                                  {item.action === "deleted" ? "Removed" : "•".repeat(dotCount)}
-                                </ComposeText>
+                                {item.action === "deleted" ? (
+                                  <ComposeText
+                                    color={colors.onSurfaceVariant}
+                                    style={{ typography: "bodySmall" }}
+                                  >
+                                    Removed
+                                  </ComposeText>
+                                ) : null}
                               </Row>
                             </Column>
 

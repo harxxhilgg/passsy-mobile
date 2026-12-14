@@ -1,14 +1,16 @@
 import {
+  Button,
   ContainedLoadingIndicator,
   Host,
   LazyColumn,
   PullToRefreshBox,
   RNHostView,
+  Shape,
 } from "@expo/ui/jetpack-compose";
 import { fillMaxSize, fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import { KeyRound, SearchX } from "lucide-react-native";
+import { AlertCircle, KeyRound, RefreshCw, SearchX } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, ToastAndroid, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,12 +20,14 @@ import { TabTransitionView } from "@/components/ui/tab-transition-view";
 import { Text } from "@/components/ui/text";
 import { DeleteRecordDialog } from "@/components/vault/delete-record-dialog";
 import { SavePasswordSheet } from "@/components/vault/save-password-sheet";
+import { SiteAccountsSheet } from "@/components/vault/site-accounts-sheet";
 import { VaultRecordList } from "@/components/vault/vault-record-list";
 import { VaultSearchBar } from "@/components/vault/vault-search-bar";
 import { useAppColors } from "@/hooks/use-app-colors";
 import {
   deleteVaultRecord,
   fetchVaultRecords,
+  groupVaultRecords,
   togglePinVaultRecord,
   type VaultRecord,
 } from "@/lib/vault";
@@ -44,7 +48,9 @@ export default function VaultScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(Boolean(userId) && records.length === 0);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [isSaveSheetOpen, setIsSaveSheetOpen] = useState(false);
+  const [selectedSiteKey, setSelectedSiteKey] = useState<string | null>(null);
   const [editingRecord, setEditingRecord] = useState<VaultRecord | null>(null);
   const [deletingRecord, setDeletingRecord] = useState<VaultRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -55,7 +61,11 @@ export default function VaultScreen() {
     try {
       const data = await fetchVaultRecords(userId);
       setRecords(data);
+      setFetchError(null);
     } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Unable to sync vault. Showing cached records.";
+      setFetchError(message);
       console.error("Failed to refresh vault records:", err);
     } finally {
       setIsRefreshing(false);
@@ -73,9 +83,15 @@ export default function VaultScreen() {
       .then((data) => {
         if (!cancelled) {
           setRecords(data);
+          setFetchError(null);
         }
       })
       .catch((err) => {
+        if (!cancelled) {
+          const message =
+            err instanceof Error ? err.message : "Unable to sync vault. Showing cached records.";
+          setFetchError(message);
+        }
         console.error("Failed to fetch vault records:", err);
       })
       .finally(() => {
@@ -92,8 +108,18 @@ export default function VaultScreen() {
   const filteredRecords = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return records;
-    return records.filter((record) => record.site.toLowerCase().includes(query));
+    return records.filter((record) =>
+      [record.site, record.email, record.username].some((field) =>
+        field?.toLowerCase().includes(query),
+      ),
+    );
   }, [records, searchQuery]);
+
+  const activeSiteGroup = useMemo(() => {
+    if (!selectedSiteKey) return null;
+    const { siteGroups } = groupVaultRecords(filteredRecords);
+    return siteGroups.find((group) => group.key === selectedSiteKey) ?? null;
+  }, [filteredRecords, selectedSiteKey]);
 
   const handlePressRecord = useCallback((record: VaultRecord) => {
     router.push({ pathname: "/vault/[id]", params: { id: record.id } });
@@ -163,6 +189,7 @@ export default function VaultScreen() {
       <TabTransitionView>
         <View className="flex-1 gap-4">
           <VaultSearchBar
+            value={searchQuery}
             onChangeText={setSearchQuery}
             onPressAdd={() => {
               setEditingRecord(null);
@@ -175,7 +202,7 @@ export default function VaultScreen() {
               style={{ color: colors.onSurfaceVariant, letterSpacing: 1.5 }}
               className="text-[11px] font-semibold uppercase"
             >
-              Saved Items
+              Saved Records
             </Text>
 
             <View
@@ -195,6 +222,53 @@ export default function VaultScreen() {
               </Text>
             </View>
           </View>
+
+          {fetchError && records.length > 0 ? (
+            <View
+              style={{
+                backgroundColor: colors.errorContainer,
+                borderColor: colors.outlineVariant,
+                borderWidth: 1,
+              }}
+              className="mx-4 flex-row items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5"
+            >
+              <View className="flex-1 flex-row items-center gap-2.5">
+                <AlertCircle size={16} color={colors.onErrorContainer} />
+                <Text
+                  style={{ color: colors.onErrorContainer }}
+                  className="flex-1 text-xs font-medium"
+                  numberOfLines={2}
+                >
+                  {`${fetchError} Showing cached records.`}
+                </Text>
+              </View>
+
+              <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+                <Button
+                  enabled={!isRefreshing}
+                  shape={Shape.Pill({})}
+                  contentPadding={{ top: 6, bottom: 6, start: 12, end: 12 }}
+                  colors={{
+                    containerColor: "transparent",
+                    contentColor: colors.onErrorContainer,
+                  }}
+                  onClick={() => void handleRefresh()}
+                >
+                  <RNHostView matchContents>
+                    <View className="flex-row items-center gap-1">
+                      <RefreshCw size={13} color={colors.onErrorContainer} />
+                      <Text
+                        style={{ color: colors.onErrorContainer }}
+                        className="text-xs font-semibold"
+                      >
+                        Retry
+                      </Text>
+                    </View>
+                  </RNHostView>
+                </Button>
+              </Host>
+            </View>
+          ) : null}
 
           <Host style={{ flex: 1 }} colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
             <PullToRefreshBox
@@ -232,6 +306,8 @@ export default function VaultScreen() {
                     <View className="items-center justify-center gap-2 px-6 py-20">
                       {searchQuery.trim() ? (
                         <SearchX size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                      ) : fetchError ? (
+                        <AlertCircle size={42} color={colors.error} strokeWidth={1.75} />
                       ) : (
                         <KeyRound size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
                       )}
@@ -239,22 +315,60 @@ export default function VaultScreen() {
                         style={{ color: colors.onSurface }}
                         className="mt-2 text-lg font-medium"
                       >
-                        {searchQuery.trim() ? "No matching records" : "No saved records yet"}
+                        {searchQuery.trim()
+                          ? "No matching records"
+                          : fetchError
+                            ? "Could not load vault"
+                            : "No saved records yet"}
                       </Text>
                       <Text
                         style={{ color: colors.onSurfaceVariant }}
                         className="text-center text-sm"
                       >
                         {searchQuery.trim()
-                          ? "Try searching by site name or domain."
-                          : "Tap + to save your first credential."}
+                          ? "Try searching by site, email, or username."
+                          : fetchError
+                            ? fetchError
+                            : "Tap + to save your first credential."}
                       </Text>
+                      {!searchQuery.trim() && fetchError ? (
+                        <Host
+                          matchContents
+                          style={{ marginTop: 8 }}
+                          colorScheme={isDark ? "dark" : "light"}
+                          seedColor={seedColor}
+                        >
+                          <Button
+                            enabled={!isRefreshing}
+                            shape={Shape.Pill({})}
+                            contentPadding={{ top: 10, bottom: 10, start: 18, end: 18 }}
+                            colors={{
+                              containerColor: colors.primary,
+                              contentColor: colors.onPrimary,
+                            }}
+                            onClick={() => void handleRefresh()}
+                          >
+                            <RNHostView matchContents>
+                              <View className="flex-row items-center gap-1.5">
+                                <RefreshCw size={14} color={colors.onPrimary} />
+                                <Text
+                                  style={{ color: colors.onPrimary }}
+                                  className="text-xs font-semibold"
+                                >
+                                  Retry
+                                </Text>
+                              </View>
+                            </RNHostView>
+                          </Button>
+                        </Host>
+                      ) : null}
                     </View>
                   </RNHostView>
                 ) : (
                   <VaultRecordList
                     records={filteredRecords}
                     onPressRecord={handlePressRecord}
+                    onPressSiteGroup={(group) => setSelectedSiteKey(group.key)}
                     onTogglePin={(record) => void handleTogglePin(record)}
                     onEditRecord={(record) => {
                       setEditingRecord(record);
@@ -268,6 +382,18 @@ export default function VaultScreen() {
           </Host>
         </View>
       </TabTransitionView>
+
+      <SiteAccountsSheet
+        group={activeSiteGroup}
+        onDismiss={() => setSelectedSiteKey(null)}
+        onPressRecord={handlePressRecord}
+        onTogglePin={(record) => void handleTogglePin(record)}
+        onEditRecord={(record) => {
+          setEditingRecord(record);
+          setIsSaveSheetOpen(true);
+        }}
+        onDeleteRecord={(record) => setDeletingRecord(record)}
+      />
 
       <SavePasswordSheet
         visible={isSaveSheetOpen}
