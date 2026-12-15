@@ -11,15 +11,15 @@ import { fillMaxSize, fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifi
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { AlertCircle, KeyRound, RefreshCw, SearchX } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, ToastAndroid, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 
 import { BeaconDot } from "@/components/ui/beacon-dot";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
 import { Text } from "@/components/ui/text";
 import { DeleteRecordDialog } from "@/components/vault/delete-record-dialog";
-import { SavePasswordSheet } from "@/components/vault/save-password-sheet";
 import { SiteAccountsSheet } from "@/components/vault/site-accounts-sheet";
 import { VaultRecordList } from "@/components/vault/vault-record-list";
 import { VaultSearchBar } from "@/components/vault/vault-search-bar";
@@ -35,6 +35,20 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useSecurityActivityStore } from "@/stores/security-activity-store";
 import { useVaultStore } from "@/stores/vault-store";
 
+function formatVaultSyncError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : "";
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes("unknownhostexception") ||
+    lower.includes("network request failed") ||
+    lower.includes("failed to fetch") ||
+    lower.includes("fetch failed")
+  ) {
+    return "You're offline.";
+  }
+  return raw || "Unable to sync vault.";
+}
+
 export default function VaultScreen() {
   const { isDark, seedColor, colors } = useAppColors();
   const user = useAuthStore((state) => state.user);
@@ -49,11 +63,10 @@ export default function VaultScreen() {
   const [isLoading, setIsLoading] = useState(Boolean(userId) && records.length === 0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [isSaveSheetOpen, setIsSaveSheetOpen] = useState(false);
   const [selectedSiteKey, setSelectedSiteKey] = useState<string | null>(null);
-  const [editingRecord, setEditingRecord] = useState<VaultRecord | null>(null);
   const [deletingRecord, setDeletingRecord] = useState<VaultRecord | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const refreshRef = useRef<() => void>(() => {});
 
   const handleRefresh = useCallback(async () => {
     if (!userId) return;
@@ -63,14 +76,27 @@ export default function VaultScreen() {
       setRecords(data);
       setFetchError(null);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Unable to sync vault. Showing cached records.";
+      const message = formatVaultSyncError(err);
       setFetchError(message);
+      Toast.show({
+        type: "offlineError",
+        position: "top",
+        text1: message,
+        text2: useVaultStore.getState().records.length > 0 ? "Showing cached records." : undefined,
+        visibilityTime: 6000,
+        props: { onRetry: () => refreshRef.current() },
+      });
       console.error("Failed to refresh vault records:", err);
     } finally {
       setIsRefreshing(false);
     }
   }, [setRecords, userId]);
+
+  useEffect(() => {
+    refreshRef.current = () => {
+      void handleRefresh();
+    };
+  }, [handleRefresh]);
 
   useEffect(() => {
     if (!userId) {
@@ -88,9 +114,17 @@ export default function VaultScreen() {
       })
       .catch((err) => {
         if (!cancelled) {
-          const message =
-            err instanceof Error ? err.message : "Unable to sync vault. Showing cached records.";
+          const message = formatVaultSyncError(err);
           setFetchError(message);
+          Toast.show({
+            type: "offlineError",
+            position: "top",
+            text1: message,
+            text2:
+              useVaultStore.getState().records.length > 0 ? "Showing cached records." : undefined,
+            visibilityTime: 6000,
+            props: { onRetry: () => void handleRefresh() },
+          });
         }
         console.error("Failed to fetch vault records:", err);
       })
@@ -103,7 +137,7 @@ export default function VaultScreen() {
     return () => {
       cancelled = true;
     };
-  }, [setRecords, userId]);
+  }, [handleRefresh, setRecords, userId]);
 
   const filteredRecords = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -191,10 +225,7 @@ export default function VaultScreen() {
           <VaultSearchBar
             value={searchQuery}
             onChangeText={setSearchQuery}
-            onPressAdd={() => {
-              setEditingRecord(null);
-              setIsSaveSheetOpen(true);
-            }}
+            onPressAdd={() => router.push("/vault/form")}
           />
 
           <View className="flex-row items-center justify-between px-4">
@@ -223,53 +254,6 @@ export default function VaultScreen() {
             </View>
           </View>
 
-          {fetchError && records.length > 0 ? (
-            <View
-              style={{
-                backgroundColor: colors.errorContainer,
-                borderColor: colors.outlineVariant,
-                borderWidth: 1,
-              }}
-              className="mx-4 flex-row items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5"
-            >
-              <View className="flex-1 flex-row items-center gap-2.5">
-                <AlertCircle size={16} color={colors.onErrorContainer} />
-                <Text
-                  style={{ color: colors.onErrorContainer }}
-                  className="flex-1 text-xs font-medium"
-                  numberOfLines={2}
-                >
-                  {`${fetchError} Showing cached records.`}
-                </Text>
-              </View>
-
-              <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-                <Button
-                  enabled={!isRefreshing}
-                  shape={Shape.Pill({})}
-                  contentPadding={{ top: 6, bottom: 6, start: 12, end: 12 }}
-                  colors={{
-                    containerColor: "transparent",
-                    contentColor: colors.onErrorContainer,
-                  }}
-                  onClick={() => void handleRefresh()}
-                >
-                  <RNHostView matchContents>
-                    <View className="flex-row items-center gap-1">
-                      <RefreshCw size={13} color={colors.onErrorContainer} />
-                      <Text
-                        style={{ color: colors.onErrorContainer }}
-                        className="text-xs font-semibold"
-                      >
-                        Retry
-                      </Text>
-                    </View>
-                  </RNHostView>
-                </Button>
-              </Host>
-            </View>
-          ) : null}
-
           <Host style={{ flex: 1 }} colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
             <PullToRefreshBox
               isRefreshing={isRefreshing}
@@ -284,7 +268,7 @@ export default function VaultScreen() {
               <LazyColumn
                 modifiers={[fillMaxSize()]}
                 contentPadding={{ start: 16, end: 16, bottom: 32 }}
-                verticalArrangement={{ spacedBy: 2 }}
+                verticalArrangement={{ spacedBy: 4 }}
               >
                 {isLoading ? (
                   <RNHostView matchContents modifiers={[fillMaxWidth()]}>
@@ -370,10 +354,9 @@ export default function VaultScreen() {
                     onPressRecord={handlePressRecord}
                     onPressSiteGroup={(group) => setSelectedSiteKey(group.key)}
                     onTogglePin={(record) => void handleTogglePin(record)}
-                    onEditRecord={(record) => {
-                      setEditingRecord(record);
-                      setIsSaveSheetOpen(true);
-                    }}
+                    onEditRecord={(record) =>
+                      router.push({ pathname: "/vault/form", params: { id: record.id } })
+                    }
                     onDeleteRecord={(record) => setDeletingRecord(record)}
                   />
                 )}
@@ -388,21 +371,10 @@ export default function VaultScreen() {
         onDismiss={() => setSelectedSiteKey(null)}
         onPressRecord={handlePressRecord}
         onTogglePin={(record) => void handleTogglePin(record)}
-        onEditRecord={(record) => {
-          setEditingRecord(record);
-          setIsSaveSheetOpen(true);
-        }}
+        onEditRecord={(record) =>
+          router.push({ pathname: "/vault/form", params: { id: record.id } })
+        }
         onDeleteRecord={(record) => setDeletingRecord(record)}
-      />
-
-      <SavePasswordSheet
-        visible={isSaveSheetOpen}
-        record={editingRecord}
-        onDismiss={() => {
-          setIsSaveSheetOpen(false);
-          setEditingRecord(null);
-        }}
-        onSaved={(saved) => upsertRecord(saved)}
       />
 
       <DeleteRecordDialog
