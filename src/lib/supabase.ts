@@ -1,8 +1,9 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient, type Session } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
+
+import { supabaseMmkvStorage } from "@/lib/mmkv";
 import {
   GoogleOneTapSignIn,
   isCancelledResponse,
@@ -27,7 +28,7 @@ if (!supabaseUrl || !supabaseKey) {
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
-    storage: AsyncStorage,
+    storage: supabaseMmkvStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

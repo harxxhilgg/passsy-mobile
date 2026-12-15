@@ -1,5 +1,6 @@
-import * as Clipboard from "expo-clipboard";
+import { copyToClipboard } from "@/lib/clipboard";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, ToastAndroid, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,7 +9,6 @@ import { PasswordDisplayCard } from "@/components/generator/password-display-car
 import { PasswordParameters } from "@/components/generator/password-parameters";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
 import { Text } from "@/components/ui/text";
-import { SavePasswordSheet } from "@/components/vault/save-password-sheet";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { SERIF_FONT } from "@/lib/fonts";
 import { calcStrength, DEFAULT_LENGTH, generatePassword } from "@/lib/password";
@@ -21,7 +21,6 @@ export default function GenerateScreen() {
   const [withSymbols, setWithSymbols] = useState(false);
   const [password, setPassword] = useState(() => generatePassword(DEFAULT_LENGTH, false, false));
   const [copied, setCopied] = useState(false);
-  const [isSaveSheetOpen, setIsSaveSheetOpen] = useState(false);
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -61,11 +60,11 @@ export default function GenerateScreen() {
   };
 
   const handleCopy = async () => {
-    await Clipboard.setStringAsync(password);
+    await copyToClipboard(password);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopied(true);
     if (Platform.OS === "android") {
-      ToastAndroid.show("Password copied to clipboard", ToastAndroid.SHORT);
+      ToastAndroid.show("Password copied (auto-clears in 30s)", ToastAndroid.SHORT);
     }
 
     if (copyTimerRef.current) {
@@ -89,6 +88,7 @@ export default function GenerateScreen() {
             >
               Generator
             </Text>
+
             <Text style={{ color: colors.onSurfaceVariant }} className="text-sm">
               Create a cryptographically secure password.
             </Text>
@@ -100,7 +100,9 @@ export default function GenerateScreen() {
             copied={copied}
             onRegenerate={handleRegenerate}
             onCopy={() => void handleCopy()}
-            onSave={() => setIsSaveSheetOpen(true)}
+            onSave={() =>
+              router.push({ pathname: "/vault/form", params: { initialPassword: password } })
+            }
           />
 
           <PasswordParameters
@@ -113,12 +115,6 @@ export default function GenerateScreen() {
           />
         </ScrollView>
       </TabTransitionView>
-
-      <SavePasswordSheet
-        visible={isSaveSheetOpen}
-        initialPassword={password}
-        onDismiss={() => setIsSaveSheetOpen(false)}
-      />
     </SafeAreaView>
   );
 }

@@ -3,6 +3,8 @@ import {
   Column,
   Text as ComposeText,
   ContainedLoadingIndicator,
+  DropdownMenu,
+  DropdownMenuItem,
   FilledTonalIconButton,
   Host,
   IconButton,
@@ -13,7 +15,7 @@ import {
   Shape,
 } from "@expo/ui/jetpack-compose";
 import { clip, fillMaxWidth, padding, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
-import * as Clipboard from "expo-clipboard";
+import { CLIPBOARD_AUTO_CLEAR_MS, copyToClipboard } from "@/lib/clipboard";
 import * as Haptics from "expo-haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
@@ -25,7 +27,11 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  MoreVertical,
   Pencil,
+  Pin,
+  PinOff,
+  Trash2,
 } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Platform, ScrollView, ToastAndroid, View } from "react-native";
@@ -33,14 +39,20 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { getGroupedItemShape } from "@/components/ui/settings-section";
 import { Text } from "@/components/ui/text";
+import { DeleteRecordDialog } from "@/components/vault/delete-record-dialog";
 import { OpenWebsiteDialog } from "@/components/vault/open-website-dialog";
-import { SavePasswordSheet } from "@/components/vault/save-password-sheet";
 import { VaultFavicon } from "@/components/vault/vault-favicon";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { SERIF_FONT } from "@/lib/fonts";
 import { calcPasswordStrength, getStrengthColor, getStrengthLabel } from "@/lib/password";
-import { fetchVaultRecords, getCleanDomain } from "@/lib/vault";
+import {
+  deleteVaultRecord,
+  fetchVaultRecords,
+  getCleanDomain,
+  togglePinVaultRecord,
+} from "@/lib/vault";
 import { useAuthStore } from "@/stores/auth-store";
+import { useSecurityActivityStore } from "@/stores/security-activity-store";
 import { useVaultStore } from "@/stores/vault-store";
 
 type CopyField = "username" | "email" | "password";
@@ -79,13 +91,16 @@ export default function CredentialDetailScreen() {
   const records = useVaultStore((state) => state.records);
   const setRecords = useVaultStore((state) => state.setRecords);
   const upsertRecord = useVaultStore((state) => state.upsertRecord);
+  const removeRecord = useVaultStore((state) => state.removeRecord);
 
   const record = useMemo(() => records.find((item) => item.id === id), [records, id]);
 
   const [isLoading, setIsLoading] = useState(!record && Boolean(user?.id));
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [copiedField, setCopiedField] = useState<CopyField | null>(null);
-  const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isOpenSiteDialogOpen, setIsOpenSiteDialogOpen] = useState(false);
 
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -132,12 +147,15 @@ export default function CredentialDetailScreen() {
   const handleCopy = async (field: CopyField, value?: string) => {
     if (!value) return;
 
-    await Clipboard.setStringAsync(value);
+    const isPassword = field === "password";
+    await copyToClipboard(value, {
+      autoClearMs: isPassword ? CLIPBOARD_AUTO_CLEAR_MS : 0,
+    });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopiedField(field);
 
     const label = field.charAt(0).toUpperCase() + field.slice(1);
-    showToast(`${label} copied to clipboard`);
+    showToast(isPassword ? "Password copied (auto-clears in 30s)" : `${label} copied to clipboard`);
 
     if (copyTimerRef.current) {
       clearTimeout(copyTimerRef.current);
@@ -257,29 +275,102 @@ export default function CredentialDetailScreen() {
           </FilledTonalIconButton>
         </Host>
 
-        <Text
-          style={{ color: colors.onSurfaceVariant }}
-          className="text-xs font-semibold uppercase tracking-widest"
-        >
+        <Text style={{ color: colors.onBackground }} className="text-lg font-medium">
           Credential
         </Text>
 
         <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-          <FilledTonalIconButton
-            onClick={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setIsEditSheetOpen(true);
-            }}
-            colors={{
-              containerColor: colors.surfaceContainer,
-              contentColor: colors.onSurface,
-            }}
-            modifiers={[size(40, 40), clip(Shapes.Circle)]}
+          <DropdownMenu
+            expanded={isMenuOpen}
+            onDismissRequest={() => setIsMenuOpen(false)}
+            color={colors.surfaceContainerHigh}
+            cornerRadius={16}
           >
-            <RNHostView matchContents>
-              <Pencil size={18} color={colors.onSurface} />
-            </RNHostView>
-          </FilledTonalIconButton>
+            <DropdownMenu.Trigger>
+              <FilledTonalIconButton
+                onClick={() => setIsMenuOpen(true)}
+                colors={{
+                  containerColor: colors.surfaceContainer,
+                  contentColor: colors.onSurface,
+                }}
+                modifiers={[size(40, 40), clip(Shapes.Circle)]}
+              >
+                <RNHostView matchContents>
+                  <MoreVertical size={18} color={colors.onSurface} />
+                </RNHostView>
+              </FilledTonalIconButton>
+            </DropdownMenu.Trigger>
+
+            <DropdownMenu.Items>
+              <DropdownMenuItem
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  void (async () => {
+                    const nextPinned = !record.isPinned;
+                    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    upsertRecord({ ...record, isPinned: nextPinned });
+                    try {
+                      const updated = await togglePinVaultRecord(record.id, nextPinned);
+                      upsertRecord(updated);
+                    } catch (err) {
+                      upsertRecord(record);
+                      showToast(err instanceof Error ? err.message : "Failed to update pin status");
+                    }
+                  })();
+                }}
+              >
+                <DropdownMenuItem.LeadingIcon>
+                  <RNHostView matchContents>
+                    {record.isPinned ? (
+                      <PinOff size={18} color={colors.onSurfaceVariant} />
+                    ) : (
+                      <Pin size={18} color={colors.onSurfaceVariant} />
+                    )}
+                  </RNHostView>
+                </DropdownMenuItem.LeadingIcon>
+                <DropdownMenuItem.Text>
+                  <ComposeText>{record.isPinned ? "Unpin" : "Pin"}</ComposeText>
+                </DropdownMenuItem.Text>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  router.push({ pathname: "/vault/form", params: { id: record.id } });
+                }}
+              >
+                <DropdownMenuItem.LeadingIcon>
+                  <RNHostView matchContents>
+                    <Pencil size={18} color={colors.onSurfaceVariant} />
+                  </RNHostView>
+                </DropdownMenuItem.LeadingIcon>
+                <DropdownMenuItem.Text>
+                  <ComposeText>Edit</ComposeText>
+                </DropdownMenuItem.Text>
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                elementColors={{
+                  textColor: colors.error,
+                  leadingIconColor: colors.error,
+                }}
+                onClick={() => {
+                  setIsMenuOpen(false);
+                  setIsDeleteDialogOpen(true);
+                }}
+              >
+                <DropdownMenuItem.LeadingIcon>
+                  <RNHostView matchContents>
+                    <Trash2 size={18} color={colors.error} />
+                  </RNHostView>
+                </DropdownMenuItem.LeadingIcon>
+                <DropdownMenuItem.Text>
+                  <ComposeText color={colors.error}>Delete</ComposeText>
+                </DropdownMenuItem.Text>
+              </DropdownMenuItem>
+            </DropdownMenu.Items>
+          </DropdownMenu>
         </Host>
       </View>
 
@@ -561,11 +652,35 @@ export default function CredentialDetailScreen() {
         </View>
       </ScrollView>
 
-      <SavePasswordSheet
-        visible={isEditSheetOpen}
-        record={record}
-        onDismiss={() => setIsEditSheetOpen(false)}
-        onSaved={(saved) => upsertRecord(saved)}
+      <DeleteRecordDialog
+        visible={isDeleteDialogOpen}
+        site={record.site}
+        isDeleting={isDeleting}
+        onConfirm={() => {
+          if (isDeleting) return;
+          setIsDeleting(true);
+          void (async () => {
+            try {
+              await deleteVaultRecord(record.id);
+              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              useSecurityActivityStore.getState().logActivity({
+                recordId: record.id,
+                site: record.site,
+                action: "deleted",
+                passwordLength: record.passwordLength,
+              });
+              removeRecord(record.id);
+              setIsDeleteDialogOpen(false);
+              showToast("Record deleted");
+              router.back();
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : "Failed to delete record");
+            } finally {
+              setIsDeleting(false);
+            }
+          })();
+        }}
+        onDismiss={() => setIsDeleteDialogOpen(false)}
       />
 
       <OpenWebsiteDialog

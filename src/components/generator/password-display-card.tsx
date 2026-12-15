@@ -11,7 +11,12 @@ import { clip, fillMaxWidth, Shapes, size } from "@expo/ui/jetpack-compose/modif
 import { Check, Copy, Plus, RefreshCw } from "lucide-react-native";
 import { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
@@ -35,6 +40,19 @@ export function PasswordDisplayCard({
   onSave,
 }: PasswordDisplayCardProps) {
   const { isDark, seedColor, colors } = useAppColors();
+  const spin = useSharedValue(0);
+
+  const spinStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${spin.value}deg` }],
+  }));
+
+  const handleRegeneratePress = () => {
+    spin.value = withTiming(spin.value + 360, {
+      duration: 420,
+      easing: Easing.out(Easing.cubic),
+    });
+    onRegenerate();
+  };
 
   const strengthColor = getStrengthColor(strengthScore);
   const targetWidth = Math.max(8, strengthScore);
@@ -81,10 +99,12 @@ export function PasswordDisplayCard({
               containerColor: colors.secondaryContainer,
               contentColor: colors.onSecondaryContainer,
             }}
-            onClick={onRegenerate}
+            onClick={handleRegeneratePress}
           >
             <RNHostView matchContents>
-              <RefreshCw size={20} color={colors.onSecondaryContainer} />
+              <Animated.View style={spinStyle}>
+                <RefreshCw size={20} color={colors.onSecondaryContainer} />
+              </Animated.View>
             </RNHostView>
           </FilledTonalIconButton>
         </Host>

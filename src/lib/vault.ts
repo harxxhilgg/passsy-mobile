@@ -12,14 +12,6 @@ export interface VaultRecord {
   updatedAt: string;
 }
 
-interface RawPasswordRecordRow {
-  id: string;
-  site: string;
-  isPinned?: boolean | null;
-  createdAt?: string | null;
-  updatedAt?: string | null;
-}
-
 interface ApiRecordPayload {
   id: string;
   site: string;
@@ -57,6 +49,51 @@ export function isValidFaviconDomain(domain: string): boolean {
 
 export function getFaviconUrl(domain: string): string {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+}
+
+export interface VaultSiteGroup {
+  key: string;
+  site: string;
+  records: VaultRecord[];
+}
+
+export interface GroupedVaultRecords {
+  pinned: VaultRecord[];
+  siteGroups: VaultSiteGroup[];
+}
+
+/**
+ * Splits pinned records into a separate list and groups unpinned records by normalized site domain.
+ */
+export function groupVaultRecords(records: VaultRecord[]): GroupedVaultRecords {
+  const pinned: VaultRecord[] = [];
+  const groupMap = new Map<string, VaultSiteGroup>();
+
+  for (const record of records) {
+    if (record.isPinned) {
+      pinned.push(record);
+      continue;
+    }
+
+    const cleanDomain = getCleanDomain(record.site).toLowerCase();
+    const key = cleanDomain || record.site.trim().toLowerCase() || record.id;
+    const existing = groupMap.get(key);
+
+    if (existing) {
+      existing.records.push(record);
+    } else {
+      groupMap.set(key, {
+        key,
+        site: cleanDomain || record.site.trim() || record.site,
+        records: [record],
+      });
+    }
+  }
+
+  return {
+    pinned,
+    siteGroups: Array.from(groupMap.values()),
+  };
 }
 
 export function sortVaultRecords(records: VaultRecord[]): VaultRecord[] {
@@ -101,50 +138,29 @@ async function getApiContext() {
   return { apiUrl, accessToken: session.access_token };
 }
 
-export async function fetchVaultRecords(userId: string): Promise<VaultRecord[]> {
-  const apiUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
-  if (apiUrl) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+export async function fetchVaultRecords(_userId?: string): Promise<VaultRecord[]> {
+  const { apiUrl, accessToken } = await getApiContext();
 
-    if (session?.access_token) {
-      const response = await fetch(`${apiUrl}/api/ext/passwords`, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
+  const response = await fetch(`${apiUrl}/api/ext/passwords`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
 
-      if (response.ok) {
-        const json = (await response.json().catch(() => ({}))) as {
-          records?: ApiRecordPayload[];
-        };
-        if (Array.isArray(json.records)) {
-          return sortVaultRecords(json.records.map((r) => mapApiRecord(r)));
-        }
-      }
-    }
+  const json = (await response.json().catch(() => ({}))) as {
+    error?: string;
+    records?: ApiRecordPayload[];
+  };
+
+  if (!response.ok) {
+    throw new Error(json.error ?? `Failed to load vault (HTTP ${response.status}).`);
   }
 
-  const { data, error } = await supabase
-    .from("PasswordRecord")
-    .select("id, site, isPinned, createdAt, updatedAt")
-    .eq("userId", userId)
-    .order("isPinned", { ascending: false })
-    .order("createdAt", { ascending: false });
-
-  if (error) {
-    throw error;
+  if (!Array.isArray(json.records)) {
+    throw new Error("Unexpected response from vault server.");
   }
 
-  return ((data as RawPasswordRecordRow[] | null) ?? []).map((row) => ({
-    id: row.id,
-    site: row.site,
-    passwordLength: DEFAULT_DOT_COUNT,
-    isPinned: row.isPinned ?? false,
-    createdAt: row.createdAt ?? "",
-    updatedAt: row.updatedAt ?? "",
-  }));
+  return sortVaultRecords(json.records.map((r) => mapApiRecord(r)));
 }
 
 export interface SaveVaultRecordInput {

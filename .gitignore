@@ -49,3 +49,7 @@ example
 
 # keystore
 *.keystore
+
+# local release notes
+RELEASE.md
+ROADMAP.md

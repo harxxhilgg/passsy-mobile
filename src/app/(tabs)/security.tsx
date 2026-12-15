@@ -20,35 +20,29 @@ import {
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
-import { ListFilter, ShieldCheck } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ShieldCheck } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 
-import {
-  ActivityFilterSheet,
-  type ActivityFilter,
-} from "@/components/security/activity-filter-sheet";
 import { SecurityScoreRing } from "@/components/security/security-score-ring";
 import { getGroupedItemShape } from "@/components/ui/settings-section";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
 import { Text } from "@/components/ui/text";
 import { VaultFavicon } from "@/components/vault/vault-favicon";
 import { useAppColors } from "@/hooks/use-app-colors";
-import { calculateVaultSecurityScore, formatRelativeActivityTime } from "@/lib/security";
-import { fetchVaultRecords } from "@/lib/vault";
+import { calcPasswordStrength, getStrengthLabel } from "@/lib/password";
+import { calculateVaultSecurityScore } from "@/lib/security";
+import { fetchVaultRecords, type VaultRecord } from "@/lib/vault";
 import { useAuthStore } from "@/stores/auth-store";
-import {
-  useSecurityActivityStore,
-  type SecurityActivityAction,
-} from "@/stores/security-activity-store";
 import { useVaultStore } from "@/stores/vault-store";
 
-const ACTION_BADGE_LABELS: Record<SecurityActivityAction, string> = {
-  added: "Added",
-  updated: "Updated",
-  deleted: "Deleted",
-};
+interface AttentionRecord {
+  record: VaultRecord;
+  score: number;
+  label: string;
+}
 
 export default function SecurityScreen() {
   const { isDark, seedColor, colors } = useAppColors();
@@ -58,13 +52,9 @@ export default function SecurityScreen() {
   const records = useVaultStore((state) => state.records);
   const setRecords = useVaultStore((state) => state.setRecords);
 
-  const activities = useSecurityActivityStore((state) => state.activities);
-  const seedFromRecords = useSecurityActivityStore((state) => state.seedFromRecords);
-
   const [isLoading, setIsLoading] = useState(Boolean(userId) && records.length === 0);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState<ActivityFilter>("all");
-  const [filterSheetVisible, setFilterSheetVisible] = useState(false);
+  const refreshRef = useRef<() => void>(() => {});
 
   const handleRefresh = useCallback(async () => {
     if (!userId) return;
@@ -73,11 +63,25 @@ export default function SecurityScreen() {
       const fetched = await fetchVaultRecords(userId);
       setRecords(fetched);
     } catch (err) {
+      Toast.show({
+        type: "offlineError",
+        position: "top",
+        text1: "You're offline.",
+        text2: useVaultStore.getState().records.length > 0 ? "Showing cached records." : undefined,
+        visibilityTime: 6000,
+        props: { onRetry: () => refreshRef.current() },
+      });
       console.error("Failed to refresh security view:", err);
     } finally {
       setIsRefreshing(false);
     }
   }, [setRecords, userId]);
+
+  useEffect(() => {
+    refreshRef.current = () => {
+      void handleRefresh();
+    };
+  }, [handleRefresh]);
 
   useEffect(() => {
     if (!userId || records.length > 0) {
@@ -93,6 +97,17 @@ export default function SecurityScreen() {
         }
       })
       .catch((err) => {
+        if (!cancelled) {
+          Toast.show({
+            type: "offlineError",
+            position: "top",
+            text1: "You're offline.",
+            text2:
+              useVaultStore.getState().records.length > 0 ? "Showing cached records." : undefined,
+            visibilityTime: 6000,
+            props: { onRetry: () => refreshRef.current() },
+          });
+        }
         console.error("Failed to fetch vault records in Security:", err);
       })
       .finally(() => {
@@ -106,53 +121,41 @@ export default function SecurityScreen() {
     };
   }, [records.length, setRecords, userId]);
 
-  useEffect(() => {
-    if (activities.length === 0 && records.length > 0) {
-      seedFromRecords(records);
-    }
-  }, [activities.length, records, seedFromRecords]);
-
   const securityScore = useMemo(() => calculateVaultSecurityScore(records), [records]);
 
-  const counts = useMemo<Record<ActivityFilter, number>>(
-    () => ({
-      all: activities.length,
-      added: activities.filter((item) => item.action === "added").length,
-      updated: activities.filter((item) => item.action === "updated").length,
-      deleted: activities.filter((item) => item.action === "deleted").length,
-    }),
-    [activities],
-  );
-
-  const filteredActivities = useMemo(() => {
-    if (selectedFilter === "all") {
-      return activities;
+  const attentionRecords = useMemo<AttentionRecord[]>(() => {
+    const items: AttentionRecord[] = [];
+    for (const record of records) {
+      const score = record.password
+        ? calcPasswordStrength(record.password)
+        : Math.min(100, Math.round((record.passwordLength / 16) * 85) + 15);
+      // Only surface records that are below "Strong" (< 75)
+      if (score < 75) {
+        items.push({ record, score, label: getStrengthLabel(score) });
+      }
     }
-    return activities.filter((item) => item.action === selectedFilter);
-  }, [activities, selectedFilter]);
+    return items.sort((a, b) => a.score - b.score);
+  }, [records]);
 
-  const recordIds = useMemo(() => new Set(records.map((r) => r.id)), [records]);
-
-  const getBadgeStyle = (action: SecurityActivityAction) => {
-    if (action === "added") {
+  const getStrengthBadgeStyle = (score: number) => {
+    if (score < 30) {
       return {
-        bg: isDark ? "rgba(74, 222, 128, 0.14)" : "rgba(22, 163, 74, 0.12)",
-        fg: isDark ? "#6EE7B7" : "#15803D",
+        bg: isDark ? "rgba(242, 184, 181, 0.15)" : "rgba(179, 38, 30, 0.10)",
+        fg: isDark ? "#F2B8B5" : "#B3261E",
       };
     }
-    if (action === "updated") {
+    if (score < 55) {
       return {
-        bg: isDark ? "rgba(96, 165, 250, 0.14)" : "rgba(37, 99, 235, 0.10)",
-        fg: isDark ? "#93C5FD" : "#1D4ED8",
+        bg: isDark ? "rgba(251, 146, 60, 0.16)" : "rgba(234, 88, 12, 0.12)",
+        fg: isDark ? "#FDBA74" : "#C2410C",
       };
     }
     return {
-      bg: isDark ? "rgba(242, 184, 181, 0.15)" : "rgba(179, 38, 30, 0.10)",
-      fg: isDark ? "#F2B8B5" : "#B3261E",
+      bg: isDark ? "rgba(250, 204, 21, 0.14)" : "rgba(202, 138, 4, 0.12)",
+      fg: isDark ? "#FDE047" : "#A16207",
     };
   };
 
-  const isFiltered = selectedFilter !== "all";
   const showLoading = isLoading && records.length === 0 && Boolean(userId);
 
   return (
@@ -177,7 +180,7 @@ export default function SecurityScreen() {
               <LazyColumn
                 modifiers={[fillMaxSize()]}
                 contentPadding={{ start: 16, end: 16, bottom: 32 }}
-                verticalArrangement={{ spacedBy: 2 }}
+                verticalArrangement={{ spacedBy: 4 }}
               >
                 {showLoading ? (
                   <RNHostView matchContents modifiers={[fillMaxWidth()]}>
@@ -211,95 +214,62 @@ export default function SecurityScreen() {
                         color={colors.onSurfaceVariant}
                         style={{ typography: "labelMedium", fontWeight: "bold" }}
                       >
-                        RECENT ACTIVITY
+                        NEEDS ATTENTION
                       </ComposeText>
-
-                      <Row
-                        modifiers={[
-                          clip(Shapes.Circle),
-                          background(
-                            isFiltered ? colors.surfaceContainerHigh : colors.surfaceContainer,
-                          ),
-                          clickable(() => setFilterSheetVisible(true)),
-                          padding(22, 8, 22, 8),
-                        ]}
-                        horizontalArrangement={{ spacedBy: 6 }}
-                        verticalAlignment="center"
-                      >
-                        {isFiltered ? (
-                          <ComposeText
-                            color={colors.onSurface}
-                            style={{ typography: "labelMedium" }}
-                          >
-                            {ACTION_BADGE_LABELS[selectedFilter]}
-                          </ComposeText>
-                        ) : null}
-                        <RNHostView matchContents>
-                          <ListFilter
-                            size={14}
-                            color={isFiltered ? colors.onSurface : colors.onSurfaceVariant}
-                          />
-                        </RNHostView>
-                      </Row>
                     </Row>
 
-                    {filteredActivities.length === 0 ? (
+                    {attentionRecords.length === 0 ? (
                       <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-                        <View
-                          style={{ backgroundColor: colors.surfaceContainer }}
-                          className="items-center gap-2 rounded-[20px] px-5 py-8"
-                        >
-                          <ShieldCheck size={24} color={colors.onSurfaceVariant} />
+                        <View className="items-center justify-center gap-2 px-6 py-16">
+                          <ShieldCheck
+                            size={42}
+                            color={colors.onSurfaceVariant}
+                            strokeWidth={1.75}
+                          />
                           <Text
                             style={{ color: colors.onSurface }}
-                            className="text-sm font-semibold"
+                            className="mt-2 text-lg font-medium"
                           >
-                            No activity yet
+                            All passwords are strong
                           </Text>
                           <Text
                             style={{ color: colors.onSurfaceVariant }}
-                            className="text-center text-xs"
+                            className="text-center text-sm"
                           >
-                            Password additions, updates, and deletions will appear here.
+                            No weak or fair passwords found in your vault.
                           </Text>
                         </View>
                       </RNHostView>
                     ) : (
-                      filteredActivities.map((item, index) => {
-                        const badge = getBadgeStyle(item.action);
-                        const canOpen = item.action !== "deleted" && recordIds.has(item.recordId);
-                        const dotCount = Math.max(6, Math.min(12, item.passwordLength || 8));
-                        const timeLabel = formatRelativeActivityTime(item.timestamp);
+                      attentionRecords.map(({ record, score, label }, index) => {
+                        const badge = getStrengthBadgeStyle(score);
+                        const accountLabel = record.email || record.username;
 
                         return (
                           <Row
-                            key={item.id}
+                            key={record.id}
                             modifiers={[
                               fillMaxWidth(),
-                              clip(getGroupedItemShape(index, filteredActivities.length)),
+                              clip(getGroupedItemShape(index, attentionRecords.length)),
                               background(colors.surfaceContainer),
-                              ...(canOpen
-                                ? [
-                                    clickable(() =>
-                                      router.push({
-                                        pathname: "/vault/[id]",
-                                        params: { id: item.recordId },
-                                      }),
-                                    ),
-                                  ]
-                                : []),
+                              clickable(() =>
+                                router.push({
+                                  pathname: "/vault/[id]",
+                                  params: { id: record.id },
+                                }),
+                              ),
                               padding(16, 13, 16, 13),
                             ]}
                             horizontalArrangement={{ spacedBy: 14 }}
                             verticalAlignment="center"
                           >
                             <RNHostView matchContents>
-                              <VaultFavicon site={item.site} />
+                              <VaultFavicon site={record.site} />
                             </RNHostView>
 
                             <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 4 }}>
                               <ComposeText style={{ typography: "titleMedium" }}>
-                                {item.site}
+                                {record.site}
                               </ComposeText>
 
                               <Row
@@ -318,28 +288,21 @@ export default function SecurityScreen() {
                                     color={badge.fg}
                                     style={{ typography: "labelSmall", fontWeight: "bold" }}
                                   >
-                                    {ACTION_BADGE_LABELS[item.action]}
+                                    {label}
                                   </ComposeText>
                                 </Row>
 
-                                <ComposeText
-                                  color={colors.onSurfaceVariant}
-                                  style={{
-                                    typography: "bodySmall",
-                                    letterSpacing: item.action === "deleted" ? 0 : 2.5,
-                                  }}
-                                >
-                                  {item.action === "deleted" ? "Removed" : "•".repeat(dotCount)}
-                                </ComposeText>
+                                {accountLabel ? (
+                                  <ComposeText
+                                    color={colors.onSurfaceVariant}
+                                    style={{ typography: "bodySmall" }}
+                                    maxLines={1}
+                                  >
+                                    {accountLabel}
+                                  </ComposeText>
+                                ) : null}
                               </Row>
                             </Column>
-
-                            <ComposeText
-                              color={colors.onSurfaceVariant}
-                              style={{ typography: "labelMedium" }}
-                            >
-                              {timeLabel}
-                            </ComposeText>
                           </Row>
                         );
                       })
@@ -351,14 +314,6 @@ export default function SecurityScreen() {
           </Host>
         </View>
       </TabTransitionView>
-
-      <ActivityFilterSheet
-        visible={filterSheetVisible}
-        selectedFilter={selectedFilter}
-        counts={counts}
-        onSelectFilter={setSelectedFilter}
-        onDismiss={() => setFilterSheetVisible(false)}
-      />
     </SafeAreaView>
   );
 }

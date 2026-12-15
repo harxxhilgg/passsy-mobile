@@ -1,7 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { mmkvStorage } from "@/lib/mmkv";
 import type { VaultRecord } from "@/lib/vault";
 
 export type SecurityActivityAction = "added" | "updated" | "deleted";
@@ -90,7 +90,7 @@ export const useSecurityActivityStore = create<SecurityActivityState>()(
     }),
     {
       name: "passsy-security-activity",
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => mmkvStorage),
     },
   ),
 );

@@ -7,10 +7,12 @@ import {
   useFonts,
 } from "@expo-google-fonts/playfair-display";
 import {
+  Button,
   ContainedLoadingIndicator,
   FilledTonalIconButton,
   Host,
   RNHostView,
+  Shape,
 } from "@expo/ui/jetpack-compose";
 import { clip, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
@@ -18,11 +20,12 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from "expo-rout
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
-import { ArrowLeft } from "lucide-react-native";
+import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useEffect } from "react";
-import { LogBox, View } from "react-native";
+import { LogBox, Text, View } from "react-native";
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
+import Toast, { type ToastConfig } from "react-native-toast-message";
 
 import { AppLockGate } from "@/components/app-lock/app-lock-gate";
 import { useAppColors } from "@/hooks/use-app-colors";
@@ -174,9 +177,23 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="history"
+                options={{
+                  ...headerOptions,
+                  title: "History",
+                }}
+              />
+              <Stack.Screen
                 name="vault/[id]"
                 options={{
                   headerShown: false,
+                }}
+              />
+              <Stack.Screen
+                name="vault/form"
+                options={{
+                  ...headerOptions,
+                  title: "Save password",
                 }}
               />
             </Stack.Protected>
@@ -188,6 +205,77 @@ export default function RootLayout() {
 
       <AppLockGate isAuthenticated={isAppReady && isAuthenticated} />
       <PortalHost />
+      <Toast
+        position="top"
+        topOffset={56}
+        config={
+          {
+            offlineError: ({ text1, text2, props }) => (
+              <View
+                style={{
+                  backgroundColor: colors.errorContainer,
+                  borderColor: colors.outlineVariant,
+                  borderWidth: 1,
+                }}
+                className="mx-4 flex-row items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 shadow-md"
+              >
+                <View className="flex-1 flex-row items-center gap-2.5">
+                  <AlertCircle size={18} color={colors.onErrorContainer} />
+                  <View className="flex-1">
+                    {text1 ? (
+                      <Text
+                        style={{ color: colors.onErrorContainer }}
+                        className="text-xs font-semibold"
+                        numberOfLines={1}
+                      >
+                        {text1}
+                      </Text>
+                    ) : null}
+                    {text2 ? (
+                      <Text
+                        style={{ color: colors.onErrorContainer }}
+                        className="text-xs opacity-90"
+                        numberOfLines={1}
+                      >
+                        {text2}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+
+                {props?.onRetry ? (
+                  <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+                    <Button
+                      shape={Shape.Pill({})}
+                      contentPadding={{ top: 6, bottom: 6, start: 10, end: 10 }}
+                      colors={{
+                        containerColor: "transparent",
+                        contentColor: colors.onErrorContainer,
+                      }}
+                      onClick={() => {
+                        Toast.hide();
+                        (props.onRetry as () => void)();
+                      }}
+                    >
+                      <RNHostView matchContents>
+                        <View className="flex-row items-center gap-1">
+                          <RefreshCw size={14} color={colors.onErrorContainer} />
+                          <Text
+                            style={{ color: colors.onErrorContainer }}
+                            className="text-xs font-semibold"
+                          >
+                            Refresh
+                          </Text>
+                        </View>
+                      </RNHostView>
+                    </Button>
+                  </Host>
+                ) : null}
+              </View>
+            ),
+          } satisfies ToastConfig
+        }
+      />
     </ThemeProvider>
   );
 }
