@@ -79,7 +79,7 @@ export default function ExportScreen() {
     if (records.length === 0) {
       void fetchVaultRecords()
         .then((fetched) => setRecords(fetched))
-        .catch(() => { });
+        .catch(() => {});
     }
   }, [records.length, setRecords]);
 
