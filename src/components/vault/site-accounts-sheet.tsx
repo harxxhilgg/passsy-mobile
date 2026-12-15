@@ -45,7 +45,7 @@ export function SiteAccountsSheet({
         >
           <Column
             modifiers={[fillMaxWidth(), verticalScroll(), padding(16, 4, 16, 36)]}
-            verticalArrangement={{ spacedBy: 12 }}
+            verticalArrangement={{ spacedBy: 16 }}
           >
             <ComposeText
               color={colors.onSurfaceVariant}
@@ -55,7 +55,7 @@ export function SiteAccountsSheet({
               {`Accounts for ${group.site}`}
             </ComposeText>
 
-            <Column verticalArrangement={{ spacedBy: 2 }} modifiers={[fillMaxWidth()]}>
+            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
               {group.records.map((record, index) => (
                 <VaultRecordRow
                   key={record.id}

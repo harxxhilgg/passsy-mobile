@@ -7,7 +7,14 @@ import {
   RNHostView,
   Row,
 } from "@expo/ui/jetpack-compose";
-import { clickable, clip, fillMaxWidth, padding, size } from "@expo/ui/jetpack-compose/modifiers";
+import {
+  clickable,
+  clip,
+  fillMaxWidth,
+  height,
+  padding,
+  size,
+} from "@expo/ui/jetpack-compose/modifiers";
 import { MoreVertical, Pencil, Pin, PinOff, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 
@@ -48,7 +55,12 @@ export function VaultRecordRow({
   return (
     <ListItem
       colors={{ containerColor: colors.surfaceContainer }}
-      modifiers={[fillMaxWidth(), clip(getGroupedItemShape(index, total)), clickable(onPress)]}
+      modifiers={[
+        fillMaxWidth(),
+        height(68),
+        clip(getGroupedItemShape(index, total)),
+        clickable(onPress),
+      ]}
     >
       <ListItem.LeadingContent>
         <RNHostView matchContents>
@@ -238,6 +250,7 @@ export function VaultRecordList({
             colors={{ containerColor: colors.surfaceContainer }}
             modifiers={[
               fillMaxWidth(),
+              height(68),
               clip(getGroupedItemShape(index, siteGroups.length)),
               clickable(() => onPressSiteGroup(group)),
             ]}
