@@ -1,7 +1,7 @@
 import { Text as ComposeText, ListItem, RNHostView } from "@expo/ui/jetpack-compose";
 import { clickable, clip, fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
 import { router } from "expo-router";
-import { ChevronRight, History, Palette, ShieldCheck } from "lucide-react-native";
+import { ArrowLeftRight, ChevronRight, History, Palette, ShieldCheck } from "lucide-react-native";
 import { View } from "react-native";
 
 import { getGroupedItemShape, SettingsSection } from "@/components/ui/settings-section";
@@ -48,7 +48,7 @@ export function ProfileMenu() {
           colors={{ containerColor: colors.surfaceContainer }}
           modifiers={[
             fillMaxWidth(),
-            clip(getGroupedItemShape(0, 2)),
+            clip(getGroupedItemShape(0, 1)),
             clickable(() => router.push("/appearance")),
           ]}
         >
@@ -64,6 +64,37 @@ export function ProfileMenu() {
 
           <ListItem.SupportingContent>
             <ComposeText>Theme &amp; dynamic colors</ComposeText>
+          </ListItem.SupportingContent>
+
+          <ListItem.TrailingContent>
+            <RNHostView matchContents>
+              <ChevronRight size={20} color={colors.onSurfaceVariant} />
+            </RNHostView>
+          </ListItem.TrailingContent>
+        </ListItem>
+      </SettingsSection>
+
+      <SettingsSection title="Account">
+        <ListItem
+          colors={{ containerColor: colors.surfaceContainer }}
+          modifiers={[
+            fillMaxWidth(),
+            clip(getGroupedItemShape(0, 2)),
+            clickable(() => router.push("/import-export")),
+          ]}
+        >
+          <ListItem.LeadingContent>
+            <RNHostView matchContents>
+              <ArrowLeftRight size={20} color={colors.onSurfaceVariant} />
+            </RNHostView>
+          </ListItem.LeadingContent>
+
+          <ListItem.HeadlineContent>
+            <ComposeText>Import &amp; Export</ComposeText>
+          </ListItem.HeadlineContent>
+
+          <ListItem.SupportingContent>
+            <ComposeText>Back up or migrate passwords</ComposeText>
           </ListItem.SupportingContent>
 
           <ListItem.TrailingContent>

@@ -205,18 +205,20 @@ export default function SecurityScreen() {
                       </View>
                     </RNHostView>
 
-                    <Row
-                      modifiers={[fillMaxWidth(), padding(2, 4, 0, 10)]}
-                      horizontalArrangement="spaceBetween"
-                      verticalAlignment="center"
-                    >
-                      <ComposeText
-                        color={colors.onSurfaceVariant}
-                        style={{ typography: "labelMedium", fontWeight: "bold" }}
+                    {attentionRecords.length > 0 ? (
+                      <Row
+                        modifiers={[fillMaxWidth(), padding(2, 4, 0, 10)]}
+                        horizontalArrangement="spaceBetween"
+                        verticalAlignment="center"
                       >
-                        NEEDS ATTENTION
-                      </ComposeText>
-                    </Row>
+                        <ComposeText
+                          color={colors.onSurfaceVariant}
+                          style={{ typography: "labelMedium", fontWeight: "bold" }}
+                        >
+                          NEEDS ATTENTION
+                        </ComposeText>
+                      </Row>
+                    ) : null}
 
                     {attentionRecords.length === 0 ? (
                       <RNHostView matchContents modifiers={[fillMaxWidth()]}>
@@ -230,13 +232,17 @@ export default function SecurityScreen() {
                             style={{ color: colors.onSurface }}
                             className="mt-2 text-lg font-medium"
                           >
-                            All passwords are strong
+                            {records.length === 0
+                              ? "No passwords saved"
+                              : "All passwords are strong"}
                           </Text>
                           <Text
                             style={{ color: colors.onSurfaceVariant }}
                             className="text-center text-sm"
                           >
-                            No weak or fair passwords found in your vault.
+                            {records.length === 0
+                              ? "Add or import passwords to check your vault security."
+                              : "No weak or fair passwords found in your vault."}
                           </Text>
                         </View>
                       </RNHostView>
