@@ -1,4 +1,24 @@
 import { supabase } from "@/lib/supabase";
+import { useAuthStore } from "@/stores/auth-store";
+
+let isHandlingUnauthorized = false;
+
+async function handleUnauthorizedResponse(response: Response): Promise<void> {
+  if (response.status !== 401) return;
+
+  if (!isHandlingUnauthorized) {
+    isHandlingUnauthorized = true;
+    try {
+      await useAuthStore.getState().signOut();
+    } catch {
+      // Ignore sign-out errors during forced session expiry
+    } finally {
+      isHandlingUnauthorized = false;
+    }
+  }
+
+  throw new Error("Session expired. Please sign in again.");
+}
 
 export interface VaultRecord {
   id: string;
@@ -147,10 +167,14 @@ export async function fetchVaultRecords(_userId?: string): Promise<VaultRecord[]
     },
   });
 
+  await handleUnauthorizedResponse(response);
+
   const json = (await response.json().catch(() => ({}))) as {
     error?: string;
     records?: ApiRecordPayload[];
   };
+
+  await handleUnauthorizedResponse(response);
 
   if (!response.ok) {
     throw new Error(json.error ?? `Failed to load vault (HTTP ${response.status}).`);
@@ -186,6 +210,8 @@ export async function saveVaultRecord(input: SaveVaultRecordInput): Promise<Vaul
       password: input.password,
     }),
   });
+
+  await handleUnauthorizedResponse(response);
 
   const json = (await response.json().catch(() => ({}))) as {
     error?: string;
@@ -225,6 +251,8 @@ export async function updateVaultRecord(input: UpdateVaultRecordInput): Promise<
     }),
   });
 
+  await handleUnauthorizedResponse(response);
+
   const json = (await response.json().catch(() => ({}))) as {
     error?: string;
     record?: ApiRecordPayload;
@@ -249,6 +277,8 @@ export async function togglePinVaultRecord(id: string, isPinned: boolean): Promi
     body: JSON.stringify({ id, isPinned }),
   });
 
+  await handleUnauthorizedResponse(response);
+
   const json = (await response.json().catch(() => ({}))) as {
     error?: string;
     record?: ApiRecordPayload;
@@ -270,6 +300,8 @@ export async function deleteVaultRecord(id: string): Promise<void> {
       Authorization: `Bearer ${accessToken}`,
     },
   });
+
+  await handleUnauthorizedResponse(response);
 
   if (!response.ok) {
     const json = (await response.json().catch(() => ({}))) as { error?: string };

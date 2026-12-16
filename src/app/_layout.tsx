@@ -184,6 +184,20 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="import-export"
+                options={{
+                  ...headerOptions,
+                  title: "Import & Export",
+                }}
+              />
+              <Stack.Screen
+                name="export"
+                options={{
+                  ...headerOptions,
+                  title: "Export",
+                }}
+              />
+              <Stack.Screen
                 name="vault/[id]"
                 options={{
                   headerShown: false,

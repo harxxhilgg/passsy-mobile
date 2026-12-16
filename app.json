@@ -2,7 +2,7 @@
   "expo": {
     "name": "Passsy",
     "slug": "passsy",
-    "version": "0.4.1",
+    "version": "0.6.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "passsy",
@@ -34,7 +34,9 @@
       ],
       "expo-local-authentication",
       "./plugins/withReleaseSigning",
-      "expo-status-bar"
+      "./plugins/withBuildMetadata",
+      "expo-status-bar",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
