@@ -12,7 +12,7 @@ const TRANSITION_CONFIG = {
 };
 
 export function TabTransitionView({ children }: TabTransitionViewProps) {
-  const [isFocused, setIsFocused] = useState(false);
+  const [isFocused, setIsFocused] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
