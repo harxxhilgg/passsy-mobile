@@ -1,14 +1,14 @@
 {
   "name": "passsy",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start --dev-client",
     "dev:clear": "expo start --dev-client --clear",
     "prebuild": "expo prebuild --platform android --no-install",
-    "build:debug": "cd android && ./gradlew :app:assembleDebug",
+    "build:debug": "node scripts/build-android.mjs debug",
     "install:debug": "adb devices && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
-    "build:release": "cd android && ./gradlew :app:assembleRelease",
+    "build:release": "node scripts/build-android.mjs release",
     "install:release": "adb devices && adb install -r android/app/build/outputs/apk/release/app-release.apk",
     "lint": "expo lint",
     "format": "prettier --write .",
@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "doctor": "bunx expo-doctor",
     "test": "jest",
-    "check:all": "prettier --write . && tsc --noEmit && expo lint && jest"
+    "check:all": "prettier --write . && tsc --noEmit && expo lint && jest",
+    "clean:modules": "./android/gradlew --stop; rm -rf node_modules && bun install"
   },
   "dependencies": {
     "@expo-google-fonts/noto-serif": "^0.4.2",
