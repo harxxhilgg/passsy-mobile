@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 import { router } from "expo-router";
 import { Info } from "lucide-react-native";
 import { useState } from "react";
@@ -12,6 +11,7 @@ import { SettingsAccountList } from "@/components/settings/settings-account-list
 import { SettingsSecuritySection } from "@/components/settings/settings-security-section";
 import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { getAppBuildInfo } from "@/lib/build-info";
 import { useAppLockStore } from "@/stores/app-lock-store";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -30,7 +30,7 @@ export default function AccountScreen() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const appVersion = Constants.expoConfig?.version;
+  const buildInfo = getAppBuildInfo();
 
   const handleToggleAppLock = async (nextEnabled: boolean) => {
     if (isAuthenticating) return;
@@ -93,7 +93,7 @@ export default function AccountScreen() {
           onToggleAppLock={(checked) => void handleToggleAppLock(checked)}
         />
 
-        <AppVersionSection appVersion={appVersion!} />
+        <AppVersionSection buildInfo={buildInfo} />
 
         <View className="gap-2 px-5">
           <Info size={16} color={colors.onSurfaceVariant} />
