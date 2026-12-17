@@ -1,6 +1,11 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import {
+  createHistoryActivity,
+  deleteHistoryActivity,
+  fetchHistoryActivities,
+} from "@/lib/history";
 import { mmkvStorage } from "@/lib/mmkv";
 import type { VaultRecord } from "@/lib/vault";
 
@@ -26,18 +31,47 @@ interface LogActivityInput {
 interface SecurityActivityState {
   activities: SecurityActivity[];
   hasSeeded: boolean;
+  isSyncing: boolean;
+  lastSyncedAt: string | null;
   logActivity: (input: LogActivityInput) => void;
   seedFromRecords: (records: VaultRecord[]) => void;
+  syncActivities: (options?: { force?: boolean }) => Promise<void>;
+  removeActivity: (id: string) => { removed: SecurityActivity; index: number } | null;
+  restoreActivity: (activity: SecurityActivity, index?: number) => void;
   clearActivities: () => void;
 }
 
-const MAX_ACTIVITIES = 50;
+const MAX_ACTIVITIES = 100;
+const STALE_SYNC_MS = 30_000;
+
+function haveActivitiesChanged(prev: SecurityActivity[], next: SecurityActivity[]): boolean {
+  if (prev.length !== next.length) {
+    return true;
+  }
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (
+      a.id !== b.id ||
+      a.recordId !== b.recordId ||
+      a.site !== b.site ||
+      a.action !== b.action ||
+      a.passwordLength !== b.passwordLength ||
+      a.timestamp !== b.timestamp
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export const useSecurityActivityStore = create<SecurityActivityState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       activities: [],
       hasSeeded: false,
+      isSyncing: false,
+      lastSyncedAt: null,
       logActivity: (input) =>
         set((state) => {
           const entry: SecurityActivity = {
@@ -86,7 +120,63 @@ export const useSecurityActivityStore = create<SecurityActivityState>()(
             activities: seeded,
           };
         }),
-      clearActivities: () => set({ activities: [], hasSeeded: false }),
+      syncActivities: async (options) => {
+        const { lastSyncedAt, isSyncing } = get();
+        if (isSyncing) {
+          return;
+        }
+        if (
+          !options?.force &&
+          lastSyncedAt &&
+          Date.now() - Date.parse(lastSyncedAt) < STALE_SYNC_MS
+        ) {
+          return;
+        }
+
+        set({ isSyncing: true });
+        try {
+          const remote = (await fetchHistoryActivities()).slice(0, MAX_ACTIVITIES);
+          const current = get().activities;
+          const changed = haveActivitiesChanged(current, remote);
+
+          set({
+            ...(changed ? { activities: remote } : {}),
+            hasSeeded: true,
+            isSyncing: false,
+            lastSyncedAt: new Date().toISOString(),
+          });
+        } catch {
+          set({ isSyncing: false });
+        }
+      },
+      removeActivity: (id) => {
+        const current = get().activities;
+        const index = current.findIndex((item) => item.id === id);
+        if (index === -1) {
+          return null;
+        }
+        const removed = current[index];
+        set({
+          activities: current.filter((item) => item.id !== id),
+        });
+        void deleteHistoryActivity(id).catch(() => {});
+        return { removed, index };
+      },
+      restoreActivity: (activity, index = 0) => {
+        set((state) => {
+          if (state.activities.some((item) => item.id === activity.id)) {
+            return state;
+          }
+          const next = [...state.activities];
+          const clampedIndex = Math.max(0, Math.min(index, next.length));
+          next.splice(clampedIndex, 0, activity);
+          return {
+            activities: next.slice(0, MAX_ACTIVITIES),
+          };
+        });
+        void createHistoryActivity(activity).catch(() => {});
+      },
+      clearActivities: () => set({ activities: [], hasSeeded: false, lastSyncedAt: null }),
     }),
     {
       name: "passsy-security-activity",
