@@ -183,9 +183,13 @@ export function HistoryActivityRow({
     transform: [{ translateX: translateX.value }],
   }));
 
-  const animatedDeleteBgStyle = useAnimatedStyle(() => ({
-    opacity: translateX.value < -0.5 ? 1 : 0,
-  }));
+  const animatedDeleteBgStyle = useAnimatedStyle(() => {
+    const revealed = -translateX.value;
+    return {
+      opacity: revealed > 0.5 ? 1 : 0,
+      width: revealed + 24,
+    };
+  });
 
   const animatedDeleteContentStyle = useAnimatedStyle(() => {
     const revealed = -translateX.value;
@@ -224,7 +228,6 @@ export function HistoryActivityRow({
             position: "absolute",
             top: 0,
             bottom: 0,
-            left: 0,
             right: 0,
             backgroundColor: colors.error,
             alignItems: "flex-end",
@@ -269,6 +272,7 @@ export function HistoryActivityRow({
       <GestureDetector gesture={panGesture}>
         <Reanimated.View
           style={[
+            radiiStyle,
             animatedRowStyle,
             {
               flexDirection: "row",

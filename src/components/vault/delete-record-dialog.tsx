@@ -1,5 +1,6 @@
 import {
   BasicAlertDialog,
+  Box,
   Button,
   Column,
   Text as ComposeText,
@@ -11,7 +12,7 @@ import {
   Shape,
   Surface,
 } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { alpha, fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Info } from "lucide-react-native";
 import { View } from "react-native";
 
@@ -123,11 +124,17 @@ export function DeleteRecordDialog({
                   }}
                   onClick={onConfirm}
                 >
-                  {isDeleting ? (
-                    <LoadingIndicator color={colors.onError} modifiers={[size(18, 18)]} />
-                  ) : (
-                    <ComposeText style={{ typography: "labelLarge" }}>Delete</ComposeText>
-                  )}
+                  <Box contentAlignment="center">
+                    <ComposeText
+                      modifiers={isDeleting ? [alpha(0)] : undefined}
+                      style={{ typography: "labelLarge" }}
+                    >
+                      Delete
+                    </ComposeText>
+                    {isDeleting ? (
+                      <LoadingIndicator color={colors.onError} modifiers={[size(18, 18)]} />
+                    ) : null}
+                  </Box>
                 </Button>
               </Row>
             </Column>
