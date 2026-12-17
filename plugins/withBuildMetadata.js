@@ -1,6 +1,6 @@
 const { withAppBuildGradle } = require("expo/config-plugins");
 
-const VERSION_CODE_EXPR = "(findProperty('PASSSY_VERSION_CODE') ?: '1').toInteger()";
+const VERSION_CODE_CALL = "versionCode((findProperty('PASSSY_VERSION_CODE') ?: '1').toInteger())";
 const GIT_HASH_RES_LINE = `        resValue "string", "passsy_git_hash", (findProperty('PASSSY_GIT_HASH') ?: '0000000').toString()`;
 
 /**
@@ -12,8 +12,8 @@ module.exports = function withBuildMetadata(config) {
     let contents = modConfig.modResults.contents;
 
     contents = contents.replace(
-      /(defaultConfig\s*\{[\s\S]*?\n\s*)versionCode\s+[^\n]+/,
-      `$1versionCode ${VERSION_CODE_EXPR}`,
+      /(defaultConfig\s*\{[\s\S]*?\n\s*)versionCode(?:\s+|\()[^\n]+/,
+      `$1${VERSION_CODE_CALL}`,
     );
 
     if (!contents.includes("passsy_git_hash")) {
