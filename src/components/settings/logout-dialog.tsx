@@ -1,5 +1,6 @@
 import {
   BasicAlertDialog,
+  Box,
   Button,
   Column,
   Text as ComposeText,
@@ -11,7 +12,7 @@ import {
   Shape,
   Surface,
 } from "@expo/ui/jetpack-compose";
-import { fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { alpha, fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
 import { Info } from "lucide-react-native";
 import { View } from "react-native";
 
@@ -121,11 +122,17 @@ export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: Lo
                   }}
                   onClick={onConfirm}
                 >
-                  {isLoggingOut ? (
-                    <LoadingIndicator color={colors.onError} modifiers={[size(18, 18)]} />
-                  ) : (
-                    <ComposeText style={{ typography: "labelLarge" }}>Log out</ComposeText>
-                  )}
+                  <Box contentAlignment="center">
+                    <ComposeText
+                      modifiers={isLoggingOut ? [alpha(0)] : undefined}
+                      style={{ typography: "labelLarge" }}
+                    >
+                      Log out
+                    </ComposeText>
+                    {isLoggingOut ? (
+                      <LoadingIndicator color={colors.onError} modifiers={[size(18, 18)]} />
+                    ) : null}
+                  </Box>
                 </Button>
               </Row>
             </Column>
