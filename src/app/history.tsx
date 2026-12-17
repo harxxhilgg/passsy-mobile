@@ -1,41 +1,38 @@
 import {
-  Column,
-  Text as ComposeText,
+  ContainedLoadingIndicator,
   Host,
-  LazyColumn,
   RNHostView,
   Row,
+  Text as ComposeText,
 } from "@expo/ui/jetpack-compose";
 import {
   background,
   clickable,
   clip,
-  fillMaxSize,
-  fillMaxWidth,
   padding,
   Shapes,
-  weight,
+  size,
 } from "@expo/ui/jetpack-compose/modifiers";
-import { router } from "expo-router";
 import { History, ListFilter } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FlatList, RefreshControl, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Toast from "react-native-toast-message";
 
 import {
   ActivityFilterSheet,
   type ActivityFilter,
 } from "@/components/security/activity-filter-sheet";
-import { getGroupedItemShape } from "@/components/ui/settings-section";
+import { HistoryActivityRow } from "@/components/security/history-activity-row";
+import { UNDO_TOAST_DURATION_MS } from "@/components/security/history-undo-toast";
 import { Text } from "@/components/ui/text";
-import { VaultFavicon } from "@/components/vault/vault-favicon";
 import { useAppColors } from "@/hooks/use-app-colors";
-import { formatRelativeActivityTime } from "@/lib/security";
 import {
   useSecurityActivityStore,
+  type SecurityActivity,
   type SecurityActivityAction,
 } from "@/stores/security-activity-store";
-import { useVaultStore } from "@/stores/vault-store";
 
 const ACTION_BADGE_LABELS: Record<SecurityActivityAction, string> = {
   added: "Added",
@@ -46,18 +43,28 @@ const ACTION_BADGE_LABELS: Record<SecurityActivityAction, string> = {
 export default function HistoryScreen() {
   const { isDark, seedColor, colors } = useAppColors();
 
-  const records = useVaultStore((state) => state.records);
   const activities = useSecurityActivityStore((state) => state.activities);
-  const seedFromRecords = useSecurityActivityStore((state) => state.seedFromRecords);
+  const isSyncing = useSecurityActivityStore((state) => state.isSyncing);
+  const syncActivities = useSecurityActivityStore((state) => state.syncActivities);
+  const removeActivity = useSecurityActivityStore((state) => state.removeActivity);
+  const restoreActivity = useSecurityActivityStore((state) => state.restoreActivity);
 
   const [selectedFilter, setSelectedFilter] = useState<ActivityFilter>("all");
   const [filterSheetVisible, setFilterSheetVisible] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
-    if (activities.length === 0 && records.length > 0) {
-      seedFromRecords(records);
+    void syncActivities();
+  }, [syncActivities]);
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await syncActivities({ force: true });
+    } finally {
+      setIsRefreshing(false);
     }
-  }, [activities.length, records, seedFromRecords]);
+  }, [syncActivities]);
 
   const counts = useMemo<Record<ActivityFilter, number>>(
     () => ({
@@ -76,164 +83,144 @@ export default function HistoryScreen() {
     return activities.filter((item) => item.action === selectedFilter);
   }, [activities, selectedFilter]);
 
-  const recordIds = useMemo(() => new Set(records.map((r) => r.id)), [records]);
+  const handleDeleteActivity = useCallback(
+    (item: SecurityActivity) => {
+      const result = removeActivity(item.id);
+      if (!result) {
+        return;
+      }
 
-  const getBadgeStyle = (action: SecurityActivityAction) => {
-    if (action === "added") {
-      return {
-        bg: isDark ? "rgba(74, 222, 128, 0.14)" : "rgba(22, 163, 74, 0.12)",
-        fg: isDark ? "#6EE7B7" : "#15803D",
-      };
-    }
-    if (action === "updated") {
-      return {
-        bg: isDark ? "rgba(96, 165, 250, 0.14)" : "rgba(37, 99, 235, 0.10)",
-        fg: isDark ? "#93C5FD" : "#1D4ED8",
-      };
-    }
-    return {
-      bg: isDark ? "rgba(242, 184, 181, 0.15)" : "rgba(179, 38, 30, 0.10)",
-      fg: isDark ? "#F2B8B5" : "#B3261E",
-    };
-  };
+      Toast.show({
+        type: "historyUndo",
+        position: "bottom",
+        bottomOffset: 24,
+        visibilityTime: UNDO_TOAST_DURATION_MS,
+        text1: `Removed "${result.removed.site}"`,
+        props: {
+          toastKey: `${result.removed.id}-${Date.now()}`,
+          onUndo: () => {
+            restoreActivity(result.removed, result.index);
+          },
+        },
+      });
+    },
+    [removeActivity, restoreActivity],
+  );
 
   const isFiltered = selectedFilter !== "all";
 
   return (
-    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      <Host style={{ flex: 1 }} colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-        <LazyColumn
-          modifiers={[fillMaxSize()]}
-          contentPadding={{ start: 16, end: 16, top: 8, bottom: 32 }}
-          verticalArrangement={{ spacedBy: 4 }}
-        >
-          <Row
-            modifiers={[fillMaxWidth(), padding(2, 4, 0, 10)]}
-            horizontalArrangement="spaceBetween"
-            verticalAlignment="center"
-          >
-            <ComposeText
-              color={colors.onSurfaceVariant}
-              style={{ typography: "labelMedium", fontWeight: "bold" }}
-            >
-              RECENT ACTIVITY
-            </ComposeText>
-
-            <Row
-              modifiers={[
-                clip(Shapes.Circle),
-                background(isFiltered ? colors.surfaceContainerHigh : colors.surfaceContainer),
-                clickable(() => setFilterSheetVisible(true)),
-                padding(22, 8, 22, 8),
-              ]}
-              horizontalArrangement={{ spacedBy: 6 }}
-              verticalAlignment="center"
-            >
-              {isFiltered ? (
-                <ComposeText color={colors.onSurface} style={{ typography: "labelMedium" }}>
-                  {ACTION_BADGE_LABELS[selectedFilter]}
-                </ComposeText>
-              ) : null}
-              <RNHostView matchContents>
-                <ListFilter
-                  size={14}
-                  color={isFiltered ? colors.onSurface : colors.onSurfaceVariant}
-                />
-              </RNHostView>
-            </Row>
-          </Row>
-
-          {filteredActivities.length === 0 ? (
-            <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-              <View className="items-center justify-center gap-2 px-6 py-20">
-                <History size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
-                <Text style={{ color: colors.onSurface }} className="mt-2 text-lg font-medium">
-                  No activity yet
-                </Text>
-                <Text style={{ color: colors.onSurfaceVariant }} className="text-center text-sm">
-                  Password additions, updates, and deletions will appear here.
-                </Text>
-              </View>
-            </RNHostView>
-          ) : (
-            filteredActivities.map((item, index) => {
-              const badge = getBadgeStyle(item.action);
-              const canOpen = item.action !== "deleted" && recordIds.has(item.recordId);
-              const timeLabel = formatRelativeActivityTime(item.timestamp);
-
-              return (
-                <Row
-                  key={item.id}
-                  modifiers={[
-                    fillMaxWidth(),
-                    clip(getGroupedItemShape(index, filteredActivities.length)),
-                    background(colors.surfaceContainer),
-                    ...(canOpen
-                      ? [
-                          clickable(() =>
-                            router.push({
-                              pathname: "/vault/[id]",
-                              params: { id: item.recordId },
-                            }),
-                          ),
-                        ]
-                      : []),
-                    padding(16, 13, 16, 13),
-                  ]}
-                  horizontalArrangement={{ spacedBy: 14 }}
-                  verticalAlignment="center"
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.background }}>
+        <View style={{ flex: 1 }}>
+          <FlatList
+            data={filteredActivities}
+            keyExtractor={(item) => item.id}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefreshing}
+                onRefresh={() => void handleRefresh()}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+                progressBackgroundColor={colors.surfaceContainerHighest}
+              />
+            }
+            contentContainerStyle={{
+              paddingHorizontal: 16,
+              paddingTop: 8,
+              paddingBottom: 32,
+            }}
+            ItemSeparatorComponent={() => <View style={{ height: 4 }} />}
+            ListHeaderComponent={
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  paddingLeft: 2,
+                  paddingTop: 4,
+                  paddingBottom: 14,
+                }}
+              >
+                <Text
+                  style={{ color: colors.onSurfaceVariant }}
+                  className="text-xs font-bold tracking-wide"
                 >
-                  <RNHostView matchContents>
-                    <VaultFavicon site={item.site} />
-                  </RNHostView>
+                  RECENT ACTIVITY
+                </Text>
 
-                  <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 4 }}>
-                    <ComposeText style={{ typography: "titleMedium" }}>{item.site}</ComposeText>
-
-                    <Row horizontalArrangement={{ spacedBy: 8 }} verticalAlignment="center">
-                      <Row
-                        modifiers={[clip(Shapes.Circle), background(badge.bg), padding(8, 2, 8, 2)]}
-                        verticalAlignment="center"
-                      >
-                        <ComposeText
-                          color={badge.fg}
-                          style={{ typography: "labelSmall", fontWeight: "bold" }}
-                        >
-                          {ACTION_BADGE_LABELS[item.action]}
-                        </ComposeText>
-                      </Row>
-
-                      {item.action === "deleted" ? (
-                        <ComposeText
-                          color={colors.onSurfaceVariant}
-                          style={{ typography: "bodySmall" }}
-                        >
-                          Removed
-                        </ComposeText>
-                      ) : null}
-                    </Row>
-                  </Column>
-
-                  <ComposeText
-                    color={colors.onSurfaceVariant}
-                    style={{ typography: "labelMedium" }}
+                <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+                  <Row
+                    modifiers={[
+                      clip(Shapes.Circle),
+                      background(
+                        isFiltered ? colors.surfaceContainerHigh : colors.surfaceContainer,
+                      ),
+                      clickable(() => setFilterSheetVisible(true)),
+                      padding(22, 8, 22, 8),
+                    ]}
+                    horizontalArrangement={{ spacedBy: 6 }}
+                    verticalAlignment="center"
                   >
-                    {timeLabel}
-                  </ComposeText>
-                </Row>
-              );
-            })
-          )}
-        </LazyColumn>
-      </Host>
+                    {isFiltered ? (
+                      <ComposeText color={colors.onSurface} style={{ typography: "labelMedium" }}>
+                        {ACTION_BADGE_LABELS[selectedFilter]}
+                      </ComposeText>
+                    ) : null}
+                    <RNHostView matchContents>
+                      <ListFilter
+                        size={14}
+                        color={isFiltered ? colors.onSurface : colors.onSurfaceVariant}
+                      />
+                    </RNHostView>
+                  </Row>
+                </Host>
+              </View>
+            }
+            ListEmptyComponent={
+              isSyncing && activities.length === 0 ? (
+                <View className="items-center justify-center py-20">
+                  <Host
+                    style={{ width: 48, height: 48 }}
+                    colorScheme={isDark ? "dark" : "light"}
+                    seedColor={seedColor}
+                  >
+                    <ContainedLoadingIndicator color={colors.primary} modifiers={[size(40, 40)]} />
+                  </Host>
+                </View>
+              ) : (
+                <View className="items-center justify-center gap-2 px-6 py-20">
+                  <History size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                  <Text style={{ color: colors.onSurface }} className="mt-2 text-lg font-medium">
+                    No activity yet
+                  </Text>
+                  <Text style={{ color: colors.onSurfaceVariant }} className="text-center text-sm">
+                    Password additions, updates, and deletions will appear here.
+                  </Text>
+                </View>
+              )
+            }
+            renderItem={({ item, index }) => (
+              <HistoryActivityRow
+                item={item}
+                index={index}
+                totalCount={filteredActivities.length}
+                isDark={isDark}
+                colors={colors}
+                onDelete={handleDeleteActivity}
+              />
+            )}
+          />
+        </View>
 
-      <ActivityFilterSheet
-        visible={filterSheetVisible}
-        selectedFilter={selectedFilter}
-        counts={counts}
-        onSelectFilter={setSelectedFilter}
-        onDismiss={() => setFilterSheetVisible(false)}
-      />
-    </SafeAreaView>
+        <ActivityFilterSheet
+          visible={filterSheetVisible}
+          selectedFilter={selectedFilter}
+          counts={counts}
+          onSelectFilter={setSelectedFilter}
+          onDismiss={() => setFilterSheetVisible(false)}
+        />
+      </SafeAreaView>
+    </GestureHandlerRootView>
   );
 }
