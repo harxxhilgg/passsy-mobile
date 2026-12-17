@@ -63,7 +63,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (colors.background) {
-      void SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+      void SystemUI.setBackgroundColorAsync(colors.background).catch(() => { });
     }
   }, [colors.background]);
 
@@ -81,7 +81,7 @@ export default function RootLayout() {
         apikey: key,
         ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
       },
-    }).catch(() => {});
+    }).catch(() => { });
   }, []);
 
   useEffect(() => {

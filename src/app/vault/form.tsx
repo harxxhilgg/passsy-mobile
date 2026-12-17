@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   Column,
   Text as ComposeText,
@@ -13,6 +14,7 @@ import {
   useNativeState,
 } from "@expo/ui/jetpack-compose";
 import {
+  alpha,
   clip,
   fillMaxSize,
   fillMaxWidth,
@@ -312,13 +314,17 @@ function VaultPasswordForm({ record, initialPassword }: VaultPasswordFormProps) 
             }}
             onClick={() => void handleSave()}
           >
-            {isSaving ? (
-              <LoadingIndicator modifiers={[size(20, 20)]} color={colors.onPrimary} />
-            ) : (
-              <ComposeText style={{ typography: "labelLarge" }}>
+            <Box contentAlignment="center">
+              <ComposeText
+                modifiers={isSaving ? [alpha(0)] : undefined}
+                style={{ typography: "labelLarge" }}
+              >
                 {isEditing ? "Save changes" : "Save password"}
               </ComposeText>
-            )}
+              {isSaving ? (
+                <LoadingIndicator modifiers={[size(20, 20)]} color={colors.onPrimary} />
+              ) : null}
+            </Box>
           </Button>
 
           <Column
