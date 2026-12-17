@@ -130,102 +130,86 @@ export default function HistoryScreen() {
               paddingTop: 8,
               paddingBottom: 32,
             }}
-                ItemSeparatorComponent={() => <View style={{ height: 4 }} />}
-                ListHeaderComponent={
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      paddingLeft: 2,
-                      paddingTop: 4,
-                      paddingBottom: 14,
-                    }}
-                  >
-                    <Text
-                      style={{ color: colors.onSurfaceVariant }}
-                      className="text-xs font-bold tracking-wide"
-                    >
-                      RECENT ACTIVITY
-                    </Text>
+            ItemSeparatorComponent={() => <View style={{ height: 4 }} />}
+            ListHeaderComponent={
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  paddingLeft: 2,
+                  paddingTop: 4,
+                  paddingBottom: 14,
+                }}
+              >
+                <Text
+                  style={{ color: colors.onSurfaceVariant }}
+                  className="text-xs font-bold tracking-wide"
+                >
+                  RECENT ACTIVITY
+                </Text>
 
-                    <Host
-                      matchContents
-                      colorScheme={isDark ? "dark" : "light"}
-                      seedColor={seedColor}
-                    >
-                      <Row
-                        modifiers={[
-                          clip(Shapes.Circle),
-                          background(
-                            isFiltered ? colors.surfaceContainerHigh : colors.surfaceContainer,
-                          ),
-                          clickable(() => setFilterSheetVisible(true)),
-                          padding(22, 8, 22, 8),
-                        ]}
-                        horizontalArrangement={{ spacedBy: 6 }}
-                        verticalAlignment="center"
-                      >
-                        {isFiltered ? (
-                          <ComposeText
-                            color={colors.onSurface}
-                            style={{ typography: "labelMedium" }}
-                          >
-                            {ACTION_BADGE_LABELS[selectedFilter]}
-                          </ComposeText>
-                        ) : null}
-                        <RNHostView matchContents>
-                          <ListFilter
-                            size={14}
-                            color={isFiltered ? colors.onSurface : colors.onSurfaceVariant}
-                          />
-                        </RNHostView>
-                      </Row>
-                    </Host>
-                  </View>
-                }
-                ListEmptyComponent={
-                  isSyncing && activities.length === 0 ? (
-                    <View className="items-center justify-center py-20">
-                      <Host
-                        style={{ width: 48, height: 48 }}
-                        colorScheme={isDark ? "dark" : "light"}
-                        seedColor={seedColor}
-                      >
-                        <ContainedLoadingIndicator
-                          color={colors.primary}
-                          modifiers={[size(40, 40)]}
-                        />
-                      </Host>
-                    </View>
-                  ) : (
-                    <View className="items-center justify-center gap-2 px-6 py-20">
-                      <History size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
-                      <Text
-                        style={{ color: colors.onSurface }}
-                        className="mt-2 text-lg font-medium"
-                      >
-                        No activity yet
-                      </Text>
-                      <Text
-                        style={{ color: colors.onSurfaceVariant }}
-                        className="text-center text-sm"
-                      >
-                        Password additions, updates, and deletions will appear here.
-                      </Text>
-                    </View>
-                  )
-                }
-                renderItem={({ item, index }) => (
-                  <HistoryActivityRow
-                    item={item}
-                    index={index}
-                    totalCount={filteredActivities.length}
-                    isDark={isDark}
-                    colors={colors}
-                    onDelete={handleDeleteActivity}
-                  />
-                )}
+                <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
+                  <Row
+                    modifiers={[
+                      clip(Shapes.Circle),
+                      background(
+                        isFiltered ? colors.surfaceContainerHigh : colors.surfaceContainer,
+                      ),
+                      clickable(() => setFilterSheetVisible(true)),
+                      padding(22, 8, 22, 8),
+                    ]}
+                    horizontalArrangement={{ spacedBy: 6 }}
+                    verticalAlignment="center"
+                  >
+                    {isFiltered ? (
+                      <ComposeText color={colors.onSurface} style={{ typography: "labelMedium" }}>
+                        {ACTION_BADGE_LABELS[selectedFilter]}
+                      </ComposeText>
+                    ) : null}
+                    <RNHostView matchContents>
+                      <ListFilter
+                        size={14}
+                        color={isFiltered ? colors.onSurface : colors.onSurfaceVariant}
+                      />
+                    </RNHostView>
+                  </Row>
+                </Host>
+              </View>
+            }
+            ListEmptyComponent={
+              isSyncing && activities.length === 0 ? (
+                <View className="items-center justify-center py-20">
+                  <Host
+                    style={{ width: 48, height: 48 }}
+                    colorScheme={isDark ? "dark" : "light"}
+                    seedColor={seedColor}
+                  >
+                    <ContainedLoadingIndicator color={colors.primary} modifiers={[size(40, 40)]} />
+                  </Host>
+                </View>
+              ) : (
+                <View className="items-center justify-center gap-2 px-6 py-20">
+                  <History size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                  <Text style={{ color: colors.onSurface }} className="mt-2 text-lg font-medium">
+                    No activity yet
+                  </Text>
+                  <Text style={{ color: colors.onSurfaceVariant }} className="text-center text-sm">
+                    Password additions, updates, and deletions will appear here.
+                  </Text>
+                </View>
+              )
+            }
+            renderItem={({ item, index }) => (
+              <HistoryActivityRow
+                item={item}
+                index={index}
+                totalCount={filteredActivities.length}
+                isDark={isDark}
+                colors={colors}
+                onDelete={handleDeleteActivity}
+              />
+            )}
           />
         </View>
 
