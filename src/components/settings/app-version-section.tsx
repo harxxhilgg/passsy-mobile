@@ -26,14 +26,14 @@ export function AppVersionSection({ buildInfo }: AppVersionSectionProps) {
         </ListItem.LeadingContent>
 
         <ListItem.HeadlineContent>
-          <ComposeText>Passsy version</ComposeText>
+          <ComposeText>Version</ComposeText>
         </ListItem.HeadlineContent>
 
-        <ListItem.SupportingContent>
+        <ListItem.TrailingContent>
           <ComposeText color={colors.onSurfaceVariant} style={{ letterSpacing: 0.5 }}>
             {formatAppBuildLabel(buildInfo)}
           </ComposeText>
-        </ListItem.SupportingContent>
+        </ListItem.TrailingContent>
       </ListItem>
     </SettingsSection>
   );
