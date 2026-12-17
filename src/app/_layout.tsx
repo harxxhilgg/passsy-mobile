@@ -28,6 +28,7 @@ import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-rean
 import Toast, { type ToastConfig } from "react-native-toast-message";
 
 import { AppLockGate } from "@/components/app-lock/app-lock-gate";
+import { HistoryUndoToast } from "@/components/security/history-undo-toast";
 import { useAppColors } from "@/hooks/use-app-colors";
 import { useAppearanceStore } from "@/stores/appearance-store";
 import { useAuthStore } from "@/stores/auth-store";
@@ -287,6 +288,20 @@ export default function RootLayout() {
                 ) : null}
               </View>
             ),
+            historyUndo: ({ text1, props }) => {
+              const toastKey = String(props?.toastKey ?? text1 ?? "undo");
+              return (
+                <HistoryUndoToast
+                  key={toastKey}
+                  toastKey={toastKey}
+                  label={text1 ?? "Removed activity"}
+                  onUndo={() => {
+                    Toast.hide();
+                    (props?.onUndo as (() => void) | undefined)?.();
+                  }}
+                />
+              );
+            },
           } satisfies ToastConfig
         }
       />
