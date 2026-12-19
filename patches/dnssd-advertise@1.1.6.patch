@@ -1,0 +1,26 @@
+diff --git a/dist/dnssd-advertise.js b/dist/dnssd-advertise.js
+index bc5af3ef0101c9591594a64c5ec06d858461d9ca..e816fe829c3f0d9ceaf60617a0370382595ddd71 100644
+--- a/dist/dnssd-advertise.js
++++ b/dist/dnssd-advertise.js
+@@ -2553,7 +2553,7 @@ function createInterfaceAdvertiser(e, t, s) {
+             await async function sendReply(e, t) {
+               const s = responseMessage(e, d, y.bindings, !1);
+               const r = responseMessage(e, d, y.bindings, !0);
+-              await Promise.all([ s && c.schedule(0, () => t.reply(s)), r && c.schedule(0, () => y.send(r)) ]);
++              await Promise.all([ s && c.schedule(0, () => t.port === le ? y.send(s) : t.reply(s)), r && c.schedule(0, () => t.reply(r)) ]);
+             }(a, t);
+           } catch (e) {
+             if (!AbortError.isAbortError(e)) {
+diff --git a/dist/dnssd-advertise.mjs b/dist/dnssd-advertise.mjs
+index 5be1fe4a75e9c02e026d495bc0c7fcb95e0ba50e..acee62b53afb8f5ddbda9958beb9c8d7caaeb41e 100644
+--- a/dist/dnssd-advertise.mjs
++++ b/dist/dnssd-advertise.mjs
+@@ -2549,7 +2549,7 @@ function createInterfaceAdvertiser(e, t, s) {
+             await async function sendReply(e, t) {
+               const s = responseMessage(e, d, y.bindings, !1);
+               const r = responseMessage(e, d, y.bindings, !0);
+-              await Promise.all([ s && c.schedule(0, () => t.reply(s)), r && c.schedule(0, () => y.send(r)) ]);
++              await Promise.all([ s && c.schedule(0, () => t.port === le ? y.send(s) : t.reply(s)), r && c.schedule(0, () => t.reply(r)) ]);
+             }(a, t);
+           } catch (e) {
+             if (!AbortError.isAbortError(e)) {

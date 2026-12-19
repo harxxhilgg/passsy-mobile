@@ -124,7 +124,7 @@ export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: Lo
                 >
                   <Box contentAlignment="center">
                     <ComposeText
-                      modifiers={isLoggingOut ? [alpha(0)] : undefined}
+                      modifiers={isLoggingOut ? [alpha(0)] : []}
                       style={{ typography: "labelLarge" }}
                     >
                       Log out
