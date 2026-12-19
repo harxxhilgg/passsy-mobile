@@ -126,7 +126,7 @@ export function DeleteRecordDialog({
                 >
                   <Box contentAlignment="center">
                     <ComposeText
-                      modifiers={isDeleting ? [alpha(0)] : undefined}
+                      modifiers={isDeleting ? [alpha(0)] : []}
                       style={{ typography: "labelLarge" }}
                     >
                       Delete

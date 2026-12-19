@@ -15,11 +15,12 @@ import {
 } from "@expo/ui/jetpack-compose/modifiers";
 import { History, ListFilter } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, RefreshControl, View } from "react-native";
+import { FlatList, Platform, RefreshControl, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
+import { HistoryListView, type NativeHistoryItem } from "../../modules/history-list";
 import {
   ActivityFilterSheet,
   type ActivityFilter,
@@ -28,6 +29,8 @@ import { HistoryActivityRow } from "@/components/security/history-activity-row";
 import { UNDO_TOAST_DURATION_MS } from "@/components/security/history-undo-toast";
 import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { formatRelativeActivityTime } from "@/lib/security";
+import { getCleanDomain, getFaviconUrl, isValidFaviconDomain } from "@/lib/vault";
 import {
   useSecurityActivityStore,
   type SecurityActivity,
@@ -83,9 +86,9 @@ export default function HistoryScreen() {
     return activities.filter((item) => item.action === selectedFilter);
   }, [activities, selectedFilter]);
 
-  const handleDeleteActivity = useCallback(
-    (item: SecurityActivity) => {
-      const result = removeActivity(item.id);
+  const handleDeleteById = useCallback(
+    (id: string) => {
+      const result = removeActivity(id);
       if (!result) {
         return;
       }
@@ -107,7 +110,79 @@ export default function HistoryScreen() {
     [removeActivity, restoreActivity],
   );
 
+  const handleDeleteActivity = useCallback(
+    (item: SecurityActivity) => {
+      handleDeleteById(item.id);
+    },
+    [handleDeleteById],
+  );
+
   const isFiltered = selectedFilter !== "all";
+  const filterLabel = isFiltered ? ACTION_BADGE_LABELS[selectedFilter] : null;
+
+  const nativeItems = useMemo<NativeHistoryItem[]>(
+    () =>
+      filteredActivities.map((item) => {
+        const domain = getCleanDomain(item.site);
+        return {
+          id: item.id,
+          site: item.site,
+          action: item.action,
+          timeLabel: formatRelativeActivityTime(item.timestamp),
+          faviconUrl: isValidFaviconDomain(domain) ? getFaviconUrl(domain) : null,
+        };
+      }),
+    [filteredActivities],
+  );
+
+  const nativeColors = useMemo(
+    () => ({
+      background: colors.background,
+      surfaceContainer: colors.surfaceContainer,
+      surfaceContainerHigh: colors.surfaceContainerHigh,
+      surfaceContainerHighest: colors.surfaceContainerHighest,
+      onSurface: colors.onSurface,
+      onSurfaceVariant: colors.onSurfaceVariant,
+      outlineVariant: colors.outlineVariant,
+      primary: colors.primary,
+      error: colors.error,
+      onError: colors.onError,
+      addedBg: isDark ? "rgba(74, 222, 128, 0.14)" : "rgba(22, 163, 74, 0.12)",
+      addedFg: isDark ? "#6EE7B7" : "#15803D",
+      updatedBg: isDark ? "rgba(96, 165, 250, 0.14)" : "rgba(37, 99, 235, 0.10)",
+      updatedFg: isDark ? "#93C5FD" : "#1D4ED8",
+      deletedBg: isDark ? "rgba(242, 184, 181, 0.15)" : "rgba(179, 38, 30, 0.10)",
+      deletedFg: isDark ? "#F2B8B5" : "#B3261E",
+    }),
+    [colors, isDark],
+  );
+
+  if (Platform.OS === "android") {
+    return (
+      <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.background }}>
+        <HistoryListView
+          style={{ flex: 1 }}
+          items={nativeItems}
+          isRefreshing={isRefreshing}
+          isSyncing={isSyncing}
+          isFiltered={isFiltered}
+          filterLabel={filterLabel}
+          colors={nativeColors}
+          onRefresh={() => void handleRefresh()}
+          onDelete={handleDeleteById}
+          onOpenFilter={() => setFilterSheetVisible(true)}
+        />
+
+        <ActivityFilterSheet
+          visible={filterSheetVisible}
+          selectedFilter={selectedFilter}
+          counts={counts}
+          onSelectFilter={setSelectedFilter}
+          onDismiss={() => setFilterSheetVisible(false)}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

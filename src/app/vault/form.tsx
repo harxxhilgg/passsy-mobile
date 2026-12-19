@@ -316,7 +316,7 @@ function VaultPasswordForm({ record, initialPassword }: VaultPasswordFormProps) 
           >
             <Box contentAlignment="center">
               <ComposeText
-                modifiers={isSaving ? [alpha(0)] : undefined}
+                modifiers={isSaving ? [alpha(0)] : []}
                 style={{ typography: "labelLarge" }}
               >
                 {isEditing ? "Save changes" : "Save password"}
