@@ -1,17 +1,10 @@
-import {
-  Text as ComposeText,
-  ListItem,
-  RNHostView,
-  Row,
-  Slider,
-  Switch,
-} from "@expo/ui/jetpack-compose";
-import { clickable, clip, fillMaxWidth, padding } from "@expo/ui/jetpack-compose/modifiers";
-import { View } from "react-native";
+import { Host, Slider } from "@expo/ui/jetpack-compose";
+import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { getGroupedItemShape, SettingsSection } from "@/components/ui/settings-section";
-import { Text } from "@/components/ui/text";
+import { SatinSwitch } from "@/components/ui/satin-switch";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { MONO_FONT, SANS_FONT } from "@/lib/fonts";
 import { MAX_LENGTH, MIN_LENGTH } from "@/lib/password";
 
 interface PasswordParametersProps {
@@ -31,112 +24,229 @@ export function PasswordParameters({
   onToggleNumbers,
   onToggleSymbols,
 }: PasswordParametersProps) {
-  const { colors } = useAppColors();
+  const { isDark, seedColor, colors, satin } = useAppColors();
 
   return (
-    <SettingsSection title="Parameters">
-      <ListItem
-        colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[fillMaxWidth(), clip(getGroupedItemShape(0, 3)), padding(0, 2, 0, 2)]}
+    <View style={styles.section}>
+      <Text
+        style={{
+          color: colors.onSurfaceVariant,
+          fontFamily: SANS_FONT.semiBold,
+          fontSize: 11,
+          letterSpacing: 1.4,
+          textTransform: "uppercase",
+          paddingHorizontal: 4,
+        }}
       >
-        <ListItem.HeadlineContent>
-          <Row
-            modifiers={[fillMaxWidth()]}
-            horizontalArrangement="spaceBetween"
-            verticalAlignment="center"
-          >
-            <ComposeText style={{ fontWeight: "600" }}>Length</ComposeText>
+        Parameters
+      </Text>
 
-            <RNHostView matchContents>
-              <View
-                style={{ backgroundColor: colors.surfaceContainerHigh }}
-                className="min-w-[40px] items-center rounded-lg px-2.5 py-1"
+      <View style={styles.group}>
+        {/* Row 1: Length Slider (native M3 vertical-bar thumb) */}
+        <View
+          style={[
+            styles.card,
+            styles.topCard,
+            {
+              backgroundColor: colors.surfaceContainer,
+              borderColor: satin.hairline,
+            },
+          ]}
+        >
+          <View style={styles.lengthHeader}>
+            <Text
+              style={{
+                color: colors.onSurface,
+                fontFamily: SANS_FONT.semiBold,
+                fontSize: 15,
+              }}
+            >
+              Length
+            </Text>
+
+            <View
+              style={[
+                styles.lengthBadge,
+                {
+                  backgroundColor: colors.surfaceContainerHigh,
+                  borderColor: satin.hairline,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: colors.onSurface,
+                  fontFamily: MONO_FONT.semiBold,
+                  fontSize: 12,
+                  fontVariant: ["tabular-nums"],
+                }}
               >
-                <Text
-                  style={{ color: colors.onSurface, fontFamily: "monospace" }}
-                  className="text-xs font-semibold"
-                >
-                  {length}
-                </Text>
-              </View>
-            </RNHostView>
-          </Row>
-        </ListItem.HeadlineContent>
+                {length}
+              </Text>
+            </View>
+          </View>
 
-        <ListItem.SupportingContent>
-          <Slider
-            value={length}
-            min={MIN_LENGTH}
-            max={MAX_LENGTH}
-            modifiers={[fillMaxWidth()]}
-            colors={{
-              thumbColor: colors.primary,
-              activeTrackColor: colors.primary,
-              inactiveTrackColor: colors.surfaceContainerHigh,
-            }}
-            onValueChange={(value) => {
-              const rounded = Math.round(value);
-              if (rounded !== length) {
-                onChangeLength(rounded);
-              }
-            }}
+          <Host
+            matchContents={{ vertical: true }}
+            style={{ width: "100%" }}
+            colorScheme={isDark ? "dark" : "light"}
+            seedColor={seedColor}
+          >
+            <Slider
+              value={length}
+              min={MIN_LENGTH}
+              max={MAX_LENGTH}
+              modifiers={[fillMaxWidth()]}
+              colors={{
+                thumbColor: colors.primary,
+                activeTrackColor: colors.primary,
+                inactiveTrackColor: isDark ? "#0B0B0E" : "#DFDFE6",
+              }}
+              onValueChange={(value) => {
+                const rounded = Math.round(value);
+                if (rounded !== length) {
+                  onChangeLength(rounded);
+                }
+              }}
+            />
+          </Host>
+        </View>
+
+        {/* Row 2: Numbers */}
+        <Pressable
+          onPress={() => onToggleNumbers(!withNumbers)}
+          style={[
+            styles.card,
+            styles.middleCard,
+            {
+              backgroundColor: colors.surfaceContainer,
+              borderColor: satin.hairline,
+            },
+          ]}
+        >
+          <View style={styles.labelGroup}>
+            <Text
+              style={{
+                color: colors.onSurface,
+                fontFamily: SANS_FONT.semiBold,
+                fontSize: 15,
+              }}
+            >
+              Numbers
+            </Text>
+            <Text
+              style={{
+                color: colors.onSurfaceVariant,
+                fontFamily: MONO_FONT.regular,
+                fontSize: 12,
+                letterSpacing: 1.5,
+              }}
+            >
+              0-9
+            </Text>
+          </View>
+
+          <SatinSwitch
+            value={withNumbers}
+            onValueChange={onToggleNumbers}
+            accessibilityLabel="Include numbers"
           />
-        </ListItem.SupportingContent>
-      </ListItem>
+        </Pressable>
 
-      <ListItem
-        colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[
-          fillMaxWidth(),
-          clip(getGroupedItemShape(1, 3)),
-          padding(0, 2, 0, 2),
-          clickable(() => onToggleNumbers(!withNumbers)),
-        ]}
-      >
-        <ListItem.HeadlineContent>
-          <ComposeText style={{ fontWeight: "600" }}>Numbers</ComposeText>
-        </ListItem.HeadlineContent>
+        {/* Row 3: Symbols */}
+        <Pressable
+          onPress={() => onToggleSymbols(!withSymbols)}
+          style={[
+            styles.card,
+            styles.bottomCard,
+            {
+              backgroundColor: colors.surfaceContainer,
+              borderColor: satin.hairline,
+            },
+          ]}
+        >
+          <View style={styles.labelGroup}>
+            <Text
+              style={{
+                color: colors.onSurface,
+                fontFamily: SANS_FONT.semiBold,
+                fontSize: 15,
+              }}
+            >
+              Symbols
+            </Text>
+            <Text
+              style={{
+                color: colors.onSurfaceVariant,
+                fontFamily: MONO_FONT.regular,
+                fontSize: 12,
+                letterSpacing: 1.5,
+              }}
+            >
+              !@#$%^&amp;*
+            </Text>
+          </View>
 
-        <ListItem.SupportingContent>
-          <ComposeText
-            color={colors.onSurfaceVariant}
-            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
-          >
-            0-9
-          </ComposeText>
-        </ListItem.SupportingContent>
-
-        <ListItem.TrailingContent>
-          <Switch value={withNumbers} onCheckedChange={onToggleNumbers} />
-        </ListItem.TrailingContent>
-      </ListItem>
-
-      <ListItem
-        colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[
-          fillMaxWidth(),
-          clip(getGroupedItemShape(2, 3)),
-          padding(0, 2, 0, 2),
-          clickable(() => onToggleSymbols(!withSymbols)),
-        ]}
-      >
-        <ListItem.HeadlineContent>
-          <ComposeText style={{ fontWeight: "600" }}>Symbols</ComposeText>
-        </ListItem.HeadlineContent>
-
-        <ListItem.SupportingContent>
-          <ComposeText
-            color={colors.onSurfaceVariant}
-            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
-          >
-            !@#$%^&amp;*
-          </ComposeText>
-        </ListItem.SupportingContent>
-
-        <ListItem.TrailingContent>
-          <Switch value={withSymbols} onCheckedChange={onToggleSymbols} />
-        </ListItem.TrailingContent>
-      </ListItem>
-    </SettingsSection>
+          <SatinSwitch
+            value={withSymbols}
+            onValueChange={onToggleSymbols}
+            accessibilityLabel="Include symbols"
+          />
+        </Pressable>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  group: {
+    gap: 3,
+  },
+  card: {
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+  },
+  topCard: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
+    gap: 8,
+  },
+  middleCard: {
+    borderRadius: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  bottomCard: {
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 6,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  lengthHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  lengthBadge: {
+    minWidth: 38,
+    alignItems: "center",
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  labelGroup: {
+    gap: 5,
+  },
+});
