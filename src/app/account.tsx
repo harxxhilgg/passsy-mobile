@@ -85,7 +85,11 @@ export default function AccountScreen() {
       className="justify-between pb-4"
     >
       <ScrollView className="flex-1" contentContainerClassName="gap-6 pb-6">
-        <SettingsAccountList name={user?.name ?? null} email={user?.email ?? null} />
+        <SettingsAccountList
+          name={user?.name ?? null}
+          email={user?.email ?? null}
+          avatarUrl={user?.avatarUrl ?? null}
+        />
 
         <SettingsSecuritySection
           appLockEnabled={appLockEnabled}

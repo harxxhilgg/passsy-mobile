@@ -2,6 +2,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { create } from "zustand";
 
 import { signOutNativeGoogle, supabase } from "@/lib/supabase";
+import { setUnauthorizedHandler } from "@/lib/vault";
 import { useSecurityActivityStore } from "@/stores/security-activity-store";
 import { useVaultStore } from "@/stores/vault-store";
 
@@ -51,6 +52,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     set({ isInitialized: true, isLoading: true });
+    setUnauthorizedHandler(() => get().signOut());
 
     supabase.auth
       .getSession()
@@ -86,6 +88,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
 
     return () => {
+      setUnauthorizedHandler(null);
       subscription.unsubscribe();
     };
   },

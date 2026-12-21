@@ -1,24 +1,12 @@
-import {
-  BasicAlertDialog,
-  Box,
-  Button,
-  Column,
-  Text as ComposeText,
-  FilledTonalButton,
-  Host,
-  LoadingIndicator,
-  RNHostView,
-  Row,
-  Shape,
-  Surface,
-} from "@expo/ui/jetpack-compose";
-import { alpha, fillMaxWidth, paddingAll, size, weight } from "@expo/ui/jetpack-compose/modifiers";
+import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
+import { LinearGradient } from "expo-linear-gradient";
 import { Info } from "lucide-react-native";
-import { View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { Text } from "@/components/ui/text";
+import { GradientText } from "@/components/ui/gradient-text";
 import { useAppColors } from "@/hooks/use-app-colors";
-import { SERIF_FONT } from "@/lib/fonts";
+import { DISPLAY_FONT, SANS_FONT } from "@/lib/fonts";
 
 interface LogoutDialogProps {
   visible: boolean;
@@ -28,117 +16,210 @@ interface LogoutDialogProps {
 }
 
 export function LogoutDialog({ visible, isLoggingOut, onConfirm, onDismiss }: LogoutDialogProps) {
-  const { isDark, seedColor, colors } = useAppColors();
-
-  if (!visible) return null;
+  const { isDark, seedColor, colors, satin } = useAppColors();
 
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", width: 0, height: 0 }}>
-      <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-        <BasicAlertDialog
-          onDismissRequest={() => {
-            if (!isLoggingOut) onDismiss();
-          }}
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={() => {
+        if (!isLoggingOut) onDismiss();
+      }}
+    >
+      <Pressable
+        style={styles.backdrop}
+        onPress={() => {
+          if (!isLoggingOut) onDismiss();
+        }}
+      >
+        <Pressable
+          onPress={(e) => e.stopPropagation()}
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surfaceContainerHigh,
+              borderColor: satin.hairline,
+            },
+          ]}
         >
-          <Surface
-            shape={Shape.RoundedCorner({
-              cornerRadii: {
-                topStart: 28,
-                topEnd: 28,
-                bottomStart: 28,
-                bottomEnd: 28,
-              },
-            })}
-            color={colors.surfaceContainerHigh}
+          <GradientText
+            colors={satin.titleGradient}
+            style={{
+              fontFamily: DISPLAY_FONT.semiBold,
+              fontSize: 25,
+              lineHeight: 30,
+              letterSpacing: -0.5,
+            }}
           >
-            <Column
-              modifiers={[fillMaxWidth(), paddingAll(24)]}
-              verticalArrangement={{ spacedBy: 16 }}
+            Log out of Passsy?
+          </GradientText>
+
+          <Text
+            style={{
+              color: colors.onSurface,
+              fontFamily: SANS_FONT.regular,
+              fontSize: 14.5,
+              lineHeight: 21,
+            }}
+          >
+            Are you sure you want to log out?
+          </Text>
+
+          <View style={styles.callout}>
+            <Info size={16} color={colors.onSurfaceVariant} />
+            <Text
+              style={{
+                color: colors.onSurfaceVariant,
+                fontFamily: SANS_FONT.regular,
+                fontSize: 12.5,
+                lineHeight: 17,
+              }}
             >
-              <RNHostView matchContents>
-                <Text
-                  style={{ color: colors.onSurface, fontFamily: SERIF_FONT.semiBold }}
-                  className="text-2xl"
-                >
-                  Log out of Passsy?
-                </Text>
-              </RNHostView>
+              By continuing, you will be logged out and will need to sign in again to access your
+              vault.
+            </Text>
+          </View>
 
-              <ComposeText color={colors.onSurfaceVariant} style={{ typography: "bodyMedium" }}>
-                Are you sure you want to log out?
-              </ComposeText>
-
-              <Column verticalArrangement={{ spacedBy: 8 }}>
-                <RNHostView matchContents>
-                  <Info size={16} color={colors.onSurfaceVariant} />
-                </RNHostView>
-                <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
-                  By continuing, you will be logged out and will need to sign in again to access
-                  your vault.
-                </ComposeText>
-              </Column>
-
-              <Row
-                modifiers={[fillMaxWidth()]}
-                horizontalArrangement={{ spacedBy: 2 }}
-                verticalAlignment="center"
+          <View style={styles.actions}>
+            <View
+              style={[
+                styles.cancelOuter,
+                {
+                  backgroundColor: colors.surfaceContainer,
+                  borderColor: satin.hairline,
+                },
+              ]}
+            >
+              <Pressable
+                disabled={isLoggingOut}
+                onPress={onDismiss}
+                android_ripple={{
+                  color: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
+                }}
+                style={styles.actionInner}
               >
-                <FilledTonalButton
-                  modifiers={[weight(1)]}
-                  enabled={!isLoggingOut}
-                  shape={Shape.RoundedCorner({
-                    cornerRadii: {
-                      topStart: 20,
-                      bottomStart: 20,
-                      topEnd: 4,
-                      bottomEnd: 4,
-                    },
-                  })}
-                  contentPadding={{ top: 12, bottom: 12, start: 16, end: 16 }}
-                  colors={{
-                    containerColor: colors.surfaceContainer,
-                    contentColor: colors.onSurface,
+                <Text
+                  style={{
+                    color: colors.onSurface,
+                    fontFamily: SANS_FONT.medium,
+                    fontSize: 14.5,
                   }}
-                  onClick={onDismiss}
                 >
-                  <ComposeText style={{ typography: "labelLarge" }}>Cancel</ComposeText>
-                </FilledTonalButton>
+                  Cancel
+                </Text>
+              </Pressable>
+            </View>
 
-                <Button
-                  modifiers={[weight(1)]}
-                  enabled={!isLoggingOut}
-                  shape={Shape.RoundedCorner({
-                    cornerRadii: {
-                      topStart: 4,
-                      bottomStart: 4,
-                      topEnd: 20,
-                      bottomEnd: 20,
-                    },
-                  })}
-                  contentPadding={{ top: 12, bottom: 12, start: 16, end: 16 }}
-                  colors={{
-                    containerColor: colors.error,
-                    contentColor: colors.onError,
-                  }}
-                  onClick={onConfirm}
+            <View style={styles.confirmOuter}>
+              <Pressable
+                disabled={isLoggingOut}
+                onPress={onConfirm}
+                android_ripple={{
+                  color: "rgba(255, 255, 255, 0.24)",
+                  foreground: true,
+                }}
+                style={styles.confirmPress}
+              >
+                <LinearGradient
+                  colors={["#B9383A", "#831F22"]}
+                  start={{ x: 0.5, y: 0 }}
+                  end={{ x: 0.5, y: 1 }}
+                  style={[styles.confirmGradient, { borderColor: "rgba(255, 255, 255, 0.28)" }]}
                 >
-                  <Box contentAlignment="center">
-                    <ComposeText
-                      modifiers={isLoggingOut ? [alpha(0)] : []}
-                      style={{ typography: "labelLarge" }}
+                  {isLoggingOut ? (
+                    <Host
+                      style={{ width: 20, height: 20 }}
+                      colorScheme={isDark ? "dark" : "light"}
+                      seedColor={seedColor}
+                    >
+                      <LoadingIndicator color="#FFFFFF" modifiers={[size(18, 18)]} />
+                    </Host>
+                  ) : (
+                    <Text
+                      style={{
+                        color: "#FFFFFF",
+                        fontFamily: SANS_FONT.semiBold,
+                        fontSize: 14.5,
+                      }}
                     >
                       Log out
-                    </ComposeText>
-                    {isLoggingOut ? (
-                      <LoadingIndicator color={colors.onError} modifiers={[size(18, 18)]} />
-                    ) : null}
-                  </Box>
-                </Button>
-              </Row>
-            </Column>
-          </Surface>
-        </BasicAlertDialog>
-      </Host>
-    </View>
+                    </Text>
+                  )}
+                </LinearGradient>
+              </Pressable>
+            </View>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.68)",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 22,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 360,
+    borderRadius: 28,
+    borderWidth: 1,
+    padding: 24,
+    gap: 16,
+  },
+  callout: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingHorizontal: 2,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  cancelOuter: {
+    flex: 1,
+    height: 46,
+    borderTopLeftRadius: 20,
+    borderBottomLeftRadius: 20,
+    borderTopRightRadius: 5,
+    borderBottomRightRadius: 5,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  actionInner: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmOuter: {
+    flex: 1,
+    height: 46,
+    borderTopLeftRadius: 5,
+    borderBottomLeftRadius: 5,
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
+    overflow: "hidden",
+  },
+  confirmPress: {
+    flex: 1,
+  },
+  confirmGradient: {
+    flex: 1,
+    borderTopLeftRadius: 5,
+    borderBottomLeftRadius: 5,
+    borderTopRightRadius: 20,
+    borderBottomRightRadius: 20,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

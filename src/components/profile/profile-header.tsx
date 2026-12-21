@@ -1,9 +1,11 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import { Text } from "@/components/ui/text";
+import { GradientText } from "@/components/ui/gradient-text";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { DISPLAY_FONT, SANS_FONT } from "@/lib/fonts";
 import type { AuthUser } from "@/stores/auth-store";
 
 interface ProfileHeaderProps {
@@ -20,7 +22,7 @@ function getInitials(name: string | null, email: string | null): string {
 }
 
 export function ProfileHeader({ user }: ProfileHeaderProps) {
-  const { colors } = useAppColors();
+  const { colors, satin } = useAppColors();
   const [avatarFailed, setAvatarFailed] = useState(false);
 
   const showAvatarImage = Boolean(user?.avatarUrl) && !avatarFailed;
@@ -28,45 +30,97 @@ export function ProfileHeader({ user }: ProfileHeaderProps) {
   const displayEmail = user?.email ?? "Signed in with Google";
 
   return (
-    <View
-      style={{ backgroundColor: colors.surfaceContainer }}
-      className="mx-4 my-2 flex-row items-center gap-3.5 rounded-[22px] px-4 py-4"
-    >
-      {showAvatarImage ? (
-        <Image
-          source={{ uri: user?.avatarUrl ?? undefined }}
-          style={{ width: 56, height: 56, borderRadius: 28 }}
-          contentFit="cover"
-          onError={() => setAvatarFailed(true)}
-        />
-      ) : (
-        <View
-          style={{
-            backgroundColor: colors.surfaceContainerHigh,
-            borderColor: colors.outlineVariant,
-            borderWidth: 1,
-          }}
-          className="h-14 w-14 items-center justify-center rounded-full"
-        >
-          <Text style={{ color: colors.onSurface }} className="text-lg font-bold">
-            {getInitials(user?.name ?? null, user?.email ?? null)}
-          </Text>
-        </View>
-      )}
-
-      <View className="min-w-0 flex-1 gap-0.5">
-        <Text
+    <View style={styles.container}>
+      <View style={styles.textCol}>
+        <GradientText
+          colors={satin.titleGradient}
           numberOfLines={1}
-          style={{ color: colors.onSurface }}
-          className="text-[16.5px] font-semibold"
+          style={{
+            fontFamily: DISPLAY_FONT.semiBold,
+            fontSize: 32,
+            lineHeight: 36,
+            letterSpacing: -0.7,
+          }}
         >
           {displayName}
-        </Text>
+        </GradientText>
 
-        <Text numberOfLines={1} style={{ color: colors.onSurfaceVariant }} className="text-[13px]">
+        <Text
+          numberOfLines={1}
+          style={{
+            color: colors.onSurfaceVariant,
+            fontFamily: SANS_FONT.regular,
+            fontSize: 13.5,
+          }}
+        >
           {displayEmail}
         </Text>
       </View>
+
+      {showAvatarImage ? (
+        <View style={styles.avatarWrap}>
+          <Image
+            source={{ uri: user?.avatarUrl ?? undefined }}
+            style={styles.avatarImage}
+            contentFit="cover"
+            onError={() => setAvatarFailed(true)}
+          />
+        </View>
+      ) : (
+        <LinearGradient
+          colors={[satin.buttonGradient[0], satin.buttonGradient[1]]}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+          style={styles.medallion}
+        >
+          <Text
+            style={{
+              color: satin.buttonText,
+              fontFamily: SANS_FONT.semiBold,
+              fontSize: 20,
+              letterSpacing: -0.3,
+            }}
+          >
+            {getInitials(user?.name ?? null, user?.email ?? null)}
+          </Text>
+        </LinearGradient>
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 16,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  textCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  avatarWrap: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    overflow: "hidden",
+    flexShrink: 0,
+  },
+  avatarImage: {
+    width: 58,
+    height: 58,
+  },
+  medallion: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+});

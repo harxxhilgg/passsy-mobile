@@ -1,6 +1,5 @@
-import { Host, Text as ComposeText, TextButton } from "@expo/ui/jetpack-compose";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Reanimated, {
   Easing,
   useAnimatedProps,
@@ -9,13 +8,13 @@ import Reanimated, {
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
 
-import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 
 export const UNDO_TOAST_DURATION_MS = 5000;
 
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
-const RING_SIZE = 28;
+const RING_SIZE = 30;
 const RING_STROKE = 2.5;
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -26,21 +25,19 @@ interface HistoryUndoToastProps {
   onUndo: () => void;
 }
 
-/**
- * Custom react-native-toast-message view with a 5-second circular countdown ring
- * and a Jetpack Compose Undo TextButton.
- */
 export function HistoryUndoToast({ toastKey, label, onUndo }: HistoryUndoToastProps) {
-  const { isDark, seedColor, colors } = useAppColors();
+  const { isDark, colors, satin } = useAppColors();
   const [secondsLeft, setSecondsLeft] = useState(5);
   const progress = useSharedValue(1);
 
   useEffect(() => {
-    progress.value = 1;
-    progress.value = withTiming(0, {
-      duration: UNDO_TOAST_DURATION_MS,
-      easing: Easing.linear,
-    });
+    progress.set(1);
+    progress.set(
+      withTiming(0, {
+        duration: UNDO_TOAST_DURATION_MS,
+        easing: Easing.linear,
+      }),
+    );
 
     const interval = setInterval(() => {
       setSecondsLeft((prev) => Math.max(1, prev - 1));
@@ -55,41 +52,28 @@ export function HistoryUndoToast({ toastKey, label, onUndo }: HistoryUndoToastPr
     strokeDashoffset: RING_CIRCUMFERENCE * (1 - progress.value),
   }));
 
+  const pillBg = isDark ? "#18181C" : "#18181B";
+  const ringTrack = "rgba(255, 255, 255, 0.18)";
+  const ringStroke = colors.primary;
+
   return (
     <View
-      style={{
-        width: "92%",
-        backgroundColor: colors.inverseSurface,
-        borderRadius: 16,
-        paddingVertical: 8,
-        paddingLeft: 14,
-        paddingRight: 8,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        shadowColor: "#000000",
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.24,
-        shadowRadius: 14,
-        elevation: 8,
-      }}
       accessibilityRole="alert"
+      style={[
+        styles.pill,
+        {
+          backgroundColor: pillBg,
+          borderColor: satin.hairline,
+        },
+      ]}
     >
-      <View
-        style={{
-          width: RING_SIZE,
-          height: RING_SIZE,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Svg width={RING_SIZE} height={RING_SIZE} style={{ transform: [{ rotate: "-90deg" }] }}>
+      <View style={styles.ringWrap}>
+        <Svg width={RING_SIZE} height={RING_SIZE} style={styles.svgRotate}>
           <Circle
             cx={RING_SIZE / 2}
             cy={RING_SIZE / 2}
             r={RING_RADIUS}
-            stroke={colors.inverseOnSurface}
-            strokeOpacity={0.22}
+            stroke={ringTrack}
             strokeWidth={RING_STROKE}
             fill="none"
           />
@@ -97,7 +81,7 @@ export function HistoryUndoToast({ toastKey, label, onUndo }: HistoryUndoToastPr
             cx={RING_SIZE / 2}
             cy={RING_SIZE / 2}
             r={RING_RADIUS}
-            stroke={colors.inversePrimary}
+            stroke={isDark ? "#FFFFFF" : ringStroke}
             strokeWidth={RING_STROKE}
             strokeLinecap="round"
             strokeDasharray={RING_CIRCUMFERENCE}
@@ -108,9 +92,10 @@ export function HistoryUndoToast({ toastKey, label, onUndo }: HistoryUndoToastPr
         <Text
           style={{
             position: "absolute",
-            color: colors.inverseOnSurface,
+            color: "#FFFFFF",
+            fontFamily: SANS_FONT.semiBold,
             fontSize: 11,
-            fontWeight: "700",
+            fontVariant: ["tabular-nums"],
           }}
         >
           {secondsLeft}
@@ -119,21 +104,64 @@ export function HistoryUndoToast({ toastKey, label, onUndo }: HistoryUndoToastPr
 
       <Text
         numberOfLines={1}
-        style={{ flex: 1, color: colors.inverseOnSurface }}
-        className="text-sm font-medium"
+        style={{
+          flex: 1,
+          color: "#F4F4F5",
+          fontFamily: SANS_FONT.medium,
+          fontSize: 14,
+        }}
       >
         {label}
       </Text>
 
-      <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-        <TextButton
-          onClick={onUndo}
-          colors={{ contentColor: colors.inversePrimary }}
-          contentPadding={{ start: 10, top: 6, end: 10, bottom: 6 }}
+      <Pressable
+        onPress={onUndo}
+        hitSlop={10}
+        android_ripple={{ color: "rgba(255,255,255,0.12)", borderless: true }}
+        style={styles.undoBtn}
+      >
+        <Text
+          style={{
+            color: "#FFFFFF",
+            fontFamily: SANS_FONT.semiBold,
+            fontSize: 14,
+          }}
         >
-          <ComposeText style={{ fontWeight: "bold" }}>Undo</ComposeText>
-        </TextButton>
-      </Host>
+          Undo
+        </Text>
+      </Pressable>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  pill: {
+    width: "92%",
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingVertical: 10,
+    paddingLeft: 12,
+    paddingRight: 18,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.45,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  ringWrap: {
+    width: RING_SIZE,
+    height: RING_SIZE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  svgRotate: {
+    transform: [{ rotate: "-90deg" }],
+  },
+  undoBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+});

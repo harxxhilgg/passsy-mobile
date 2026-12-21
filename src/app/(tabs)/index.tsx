@@ -1,20 +1,21 @@
-import { copyToClipboard } from "@/lib/clipboard";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, ScrollView, ToastAndroid, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, ToastAndroid, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { PasswordDisplayCard } from "@/components/generator/password-display-card";
 import { PasswordParameters } from "@/components/generator/password-parameters";
+import { GradientText } from "@/components/ui/gradient-text";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
-import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
-import { SERIF_FONT } from "@/lib/fonts";
+import { copyToClipboard } from "@/lib/clipboard";
+import { DISPLAY_FONT, SANS_FONT } from "@/lib/fonts";
 import { calcStrength, DEFAULT_LENGTH, generatePassword } from "@/lib/password";
 
 export default function GenerateScreen() {
-  const { colors } = useAppColors();
+  const { isDark, monetActive, colors, satin } = useAppColors();
 
   const [length, setLength] = useState(DEFAULT_LENGTH);
   const [withNumbers, setWithNumbers] = useState(false);
@@ -76,45 +77,103 @@ export default function GenerateScreen() {
   };
 
   const strengthScore = calcStrength(length, withNumbers, withSymbols);
+  const topGlow =
+    monetActive && isDark
+      ? "rgba(155, 214, 234, 0.12)"
+      : isDark
+        ? "rgba(255, 255, 255, 0.08)"
+        : "rgba(12, 12, 16, 0.045)";
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      <TabTransitionView>
-        <ScrollView className="flex-1" contentContainerClassName="gap-6 pb-8 pt-3">
-          <View className="gap-1 px-4">
-            <Text
-              style={{ color: colors.onBackground, fontFamily: SERIF_FONT.semiBold }}
-              className="text-3xl"
-            >
-              Generator
-            </Text>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[topGlow, "transparent"]}
+        style={styles.topGlow}
+      />
 
-            <Text style={{ color: colors.onSurfaceVariant }} className="text-sm">
-              Create a cryptographically secure password.
-            </Text>
-          </View>
+      <SafeAreaView edges={["top"]} style={styles.safeArea}>
+        <TabTransitionView>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.header}>
+              <GradientText
+                colors={satin.titleGradient}
+                style={{
+                  fontFamily: DISPLAY_FONT.semiBold,
+                  fontSize: 34,
+                  lineHeight: 38,
+                  letterSpacing: -0.9,
+                }}
+              >
+                Generator
+              </GradientText>
 
-          <PasswordDisplayCard
-            password={password}
-            strengthScore={strengthScore}
-            copied={copied}
-            onRegenerate={handleRegenerate}
-            onCopy={() => void handleCopy()}
-            onSave={() =>
-              router.push({ pathname: "/vault/form", params: { initialPassword: password } })
-            }
-          />
+              <Text
+                style={{
+                  color: colors.onSurfaceVariant,
+                  fontFamily: SANS_FONT.regular,
+                  fontSize: 14,
+                  lineHeight: 20,
+                }}
+              >
+                Create a cryptographically secure password.
+              </Text>
+            </View>
 
-          <PasswordParameters
-            length={length}
-            withNumbers={withNumbers}
-            withSymbols={withSymbols}
-            onChangeLength={handleChangeLength}
-            onToggleNumbers={handleToggleNumbers}
-            onToggleSymbols={handleToggleSymbols}
-          />
-        </ScrollView>
-      </TabTransitionView>
-    </SafeAreaView>
+            <PasswordDisplayCard
+              password={password}
+              strengthScore={strengthScore}
+              copied={copied}
+              onRegenerate={handleRegenerate}
+              onCopy={() => void handleCopy()}
+              onSave={() =>
+                router.push({ pathname: "/vault/form", params: { initialPassword: password } })
+              }
+            />
+
+            <PasswordParameters
+              length={length}
+              withNumbers={withNumbers}
+              withSymbols={withSymbols}
+              onChangeLength={handleChangeLength}
+              onToggleNumbers={handleToggleNumbers}
+              onToggleSymbols={handleToggleSymbols}
+            />
+          </ScrollView>
+        </TabTransitionView>
+      </SafeAreaView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  topGlow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    gap: 24,
+    paddingTop: 14,
+    paddingBottom: 112,
+  },
+  header: {
+    gap: 4,
+    paddingHorizontal: 18,
+  },
+});

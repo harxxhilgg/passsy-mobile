@@ -40,22 +40,22 @@ export function SiteAccountsSheet({
             onDismiss();
           }}
           skipPartiallyExpanded
-          containerColor={colors.surfaceContainerLow}
+          containerColor={colors.surfaceContainer}
           contentColor={colors.onSurface}
         >
           <Column
             modifiers={[fillMaxWidth(), verticalScroll(), padding(16, 4, 16, 36)]}
-            verticalArrangement={{ spacedBy: 16 }}
+            verticalArrangement={{ spacedBy: 14 }}
           >
             <ComposeText
-              color={colors.onSurfaceVariant}
-              style={{ typography: "labelLarge" }}
+              color={colors.onSurface}
+              style={{ typography: "titleLarge", fontWeight: "bold" }}
               modifiers={[padding(4, 0, 4, 0)]}
             >
               {`Accounts for ${group.site}`}
             </ComposeText>
 
-            <Column verticalArrangement={{ spacedBy: 4 }} modifiers={[fillMaxWidth()]}>
+            <Column verticalArrangement={{ spacedBy: 3 }} modifiers={[fillMaxWidth()]}>
               {group.records.map((record, index) => (
                 <VaultRecordRow
                   key={record.id}
@@ -63,6 +63,7 @@ export function SiteAccountsSheet({
                   index={index}
                   total={group.records.length}
                   headline={record.email || record.username || record.site}
+                  containerColor={colors.surfaceContainerHigh}
                   isMenuOpen={openMenuId === record.id}
                   onOpenMenu={() => setOpenMenuId(record.id)}
                   onDismissMenu={() => setOpenMenuId(null)}

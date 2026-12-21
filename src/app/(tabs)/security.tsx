@@ -1,9 +1,10 @@
 import {
   Column,
   Text as ComposeText,
-  ContainedLoadingIndicator,
   Host,
   LazyColumn,
+  ListItem,
+  LoadingIndicator,
   PullToRefreshBox,
   RNHostView,
   Row,
@@ -19,22 +20,25 @@ import {
   size,
   weight,
 } from "@expo/ui/jetpack-compose/modifiers";
+import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { ShieldCheck } from "lucide-react-native";
+import { ChevronRight, ShieldCheck } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 import { SecurityScoreRing } from "@/components/security/security-score-ring";
 import { getGroupedItemShape } from "@/components/ui/settings-section";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
-import { Text } from "@/components/ui/text";
 import { VaultFavicon } from "@/components/vault/vault-favicon";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 import { calcPasswordStrength, getStrengthLabel } from "@/lib/password";
 import { calculateVaultSecurityScore } from "@/lib/security";
 import { fetchVaultRecords, type VaultRecord } from "@/lib/vault";
+import { useAppLockStore } from "@/stores/app-lock-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useVaultStore } from "@/stores/vault-store";
 
@@ -44,13 +48,28 @@ interface AttentionRecord {
   label: string;
 }
 
+function formatSyncError(err: unknown, fallback = "Unable to sync vault."): string {
+  const raw = err instanceof Error ? err.message : "";
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes("unknownhostexception") ||
+    lower.includes("network request failed") ||
+    lower.includes("failed to fetch") ||
+    lower.includes("fetch failed")
+  ) {
+    return "You're offline.";
+  }
+  return raw || fallback;
+}
+
 export default function SecurityScreen() {
-  const { isDark, seedColor, colors } = useAppColors();
+  const { isDark, monetActive, seedColor, colors, satin } = useAppColors();
   const user = useAuthStore((state) => state.user);
   const userId = user?.id;
 
   const records = useVaultStore((state) => state.records);
   const setRecords = useVaultStore((state) => state.setRecords);
+  const appLockEnabled = useAppLockStore((state) => state.appLockEnabled);
 
   const [isLoading, setIsLoading] = useState(Boolean(userId) && records.length === 0);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -66,7 +85,7 @@ export default function SecurityScreen() {
       Toast.show({
         type: "offlineError",
         position: "top",
-        text1: "You're offline.",
+        text1: formatSyncError(err),
         text2: useVaultStore.getState().records.length > 0 ? "Showing cached records." : undefined,
         visibilityTime: 6000,
         props: { onRetry: () => refreshRef.current() },
@@ -101,7 +120,7 @@ export default function SecurityScreen() {
           Toast.show({
             type: "offlineError",
             position: "top",
-            text1: "You're offline.",
+            text1: formatSyncError(err),
             text2:
               useVaultStore.getState().records.length > 0 ? "Showing cached records." : undefined,
             visibilityTime: 6000,
@@ -157,88 +176,159 @@ export default function SecurityScreen() {
   };
 
   const showLoading = isLoading && records.length === 0 && Boolean(userId);
+  const topGlow =
+    monetActive && isDark
+      ? "rgba(255, 255, 255, 0.06)"
+      : isDark
+        ? "rgba(255, 255, 255, 0.08)"
+        : "rgba(12, 12, 16, 0.045)";
 
   return (
-    <SafeAreaView
-      edges={["top"]}
-      style={{ flex: 1, backgroundColor: colors.background }}
-      className="pt-3"
-    >
-      <TabTransitionView>
-        <View className="flex-1 gap-3">
-          <Host style={{ flex: 1 }} colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-            <PullToRefreshBox
-              isRefreshing={isRefreshing}
-              onRefresh={() => void handleRefresh()}
-              contentAlignment="topCenter"
-              modifiers={[fillMaxSize()]}
-              indicator={{
-                color: colors.primary,
-                containerColor: colors.surfaceContainerHighest,
-              }}
-            >
-              <LazyColumn
-                modifiers={[fillMaxSize()]}
-                contentPadding={{ start: 16, end: 16, bottom: 32 }}
-                verticalArrangement={{ spacedBy: 4 }}
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[topGlow, "transparent"]}
+        style={styles.topGlow}
+      />
+
+      <SafeAreaView edges={["top"]} style={styles.safeArea}>
+        <TabTransitionView>
+          {showLoading ? (
+            <View style={styles.centerState}>
+              <Host
+                style={{ width: 44, height: 44 }}
+                colorScheme={isDark ? "dark" : "light"}
+                seedColor={seedColor}
               >
-                {showLoading ? (
-                  <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-                    <View className="items-center justify-center py-16">
-                      <Host
-                        style={{ width: 48, height: 48 }}
-                        colorScheme={isDark ? "dark" : "light"}
-                        seedColor={seedColor}
-                      >
-                        <ContainedLoadingIndicator
-                          color={colors.primary}
-                          modifiers={[size(40, 40)]}
-                        />
-                      </Host>
-                    </View>
-                  </RNHostView>
-                ) : (
-                  <>
-                    <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-                      <View className="pb-4 pt-1">
-                        <SecurityScoreRing score={securityScore} securedCount={records.length} />
-                      </View>
-                    </RNHostView>
+                <LoadingIndicator color={colors.primary} modifiers={[size(36, 36)]} />
+              </Host>
+            </View>
+          ) : (
+            <View style={styles.flex}>
+              <View style={styles.staticHeader}>
+                <SecurityScoreRing score={securityScore} securedCount={records.length} />
 
-                    {attentionRecords.length > 0 ? (
-                      <Row
-                        modifiers={[fillMaxWidth(), padding(2, 4, 0, 10)]}
-                        horizontalArrangement="spaceBetween"
-                        verticalAlignment="center"
-                      >
-                        <ComposeText
-                          color={colors.onSurfaceVariant}
-                          style={{ typography: "labelMedium", fontWeight: "bold" }}
+                {/* Native Jetpack Compose ListItem with ripple + metallic medallion */}
+                <Host
+                  matchContents={{ vertical: true }}
+                  style={{ width: "100%" }}
+                  colorScheme={isDark ? "dark" : "light"}
+                  seedColor={seedColor}
+                >
+                  <ListItem
+                    colors={{ containerColor: colors.surfaceContainer }}
+                    modifiers={[
+                      fillMaxWidth(),
+                      clip(Shapes.Circle),
+                      clickable(() => {
+                        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        router.push("/account");
+                      }),
+                    ]}
+                  >
+                    <ListItem.LeadingContent>
+                      <RNHostView matchContents>
+                        <LinearGradient
+                          colors={[satin.buttonGradient[0], satin.buttonGradient[1]]}
+                          start={{ x: 0.5, y: 0 }}
+                          end={{ x: 0.5, y: 1 }}
+                          style={[styles.medallion, { borderColor: satin.buttonRim }]}
                         >
-                          NEEDS ATTENTION
-                        </ComposeText>
-                      </Row>
-                    ) : null}
+                          <ShieldCheck size={20} color={satin.buttonText} strokeWidth={2} />
+                        </LinearGradient>
+                      </RNHostView>
+                    </ListItem.LeadingContent>
 
+                    <ListItem.HeadlineContent>
+                      <ComposeText style={{ typography: "titleMedium" }}>
+                        App Lock Protection
+                      </ComposeText>
+                    </ListItem.HeadlineContent>
+
+                    <ListItem.SupportingContent>
+                      <ComposeText
+                        color={colors.onSurfaceVariant}
+                        style={{ typography: "bodySmall" }}
+                      >
+                        {appLockEnabled
+                          ? "Biometric screen lock enabled"
+                          : "Tap to enable biometric screen lock"}
+                      </ComposeText>
+                    </ListItem.SupportingContent>
+
+                    <ListItem.TrailingContent>
+                      <RNHostView matchContents>
+                        <ChevronRight size={18} color={colors.onSurfaceVariant} strokeWidth={2} />
+                      </RNHostView>
+                    </ListItem.TrailingContent>
+                  </ListItem>
+                </Host>
+
+                {attentionRecords.length > 0 ? (
+                  <Text
+                    style={{
+                      color: colors.onSurfaceVariant,
+                      fontFamily: SANS_FONT.semiBold,
+                      fontSize: 11,
+                      letterSpacing: 1.4,
+                      textTransform: "uppercase",
+                      paddingHorizontal: 4,
+                      marginTop: 6,
+                    }}
+                  >
+                    Needs Attention
+                  </Text>
+                ) : null}
+              </View>
+
+              <Host
+                style={{ flex: 1 }}
+                colorScheme={isDark ? "dark" : "light"}
+                seedColor={seedColor}
+              >
+                <PullToRefreshBox
+                  isRefreshing={isRefreshing}
+                  onRefresh={() => void handleRefresh()}
+                  contentAlignment="topCenter"
+                  modifiers={[fillMaxSize()]}
+                  indicator={{
+                    color: colors.primary,
+                    containerColor: colors.surfaceContainerHighest,
+                  }}
+                >
+                  <LazyColumn
+                    modifiers={[fillMaxSize()]}
+                    contentPadding={{ start: 16, end: 16, top: 8, bottom: 112 }}
+                    verticalArrangement={{ spacedBy: 3 }}
+                  >
                     {attentionRecords.length === 0 ? (
                       <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-                        <View className="items-center justify-center gap-2 px-6 py-16">
+                        <View style={styles.emptyState}>
                           <ShieldCheck
                             size={42}
                             color={colors.onSurfaceVariant}
                             strokeWidth={1.75}
                           />
                           <Text
-                            style={{ color: colors.onSurface }}
-                            className="mt-2 text-lg font-medium"
+                            style={{
+                              color: colors.onSurface,
+                              fontFamily: SANS_FONT.semiBold,
+                              fontSize: 17,
+                              marginTop: 8,
+                            }}
                           >
                             {records.length === 0
                               ? "No passwords saved"
                               : "All passwords are strong"}
                           </Text>
                           <Text
-                            style={{ color: colors.onSurfaceVariant }}
-                            className="text-center text-sm"
+                            style={{
+                              color: colors.onSurfaceVariant,
+                              fontFamily: SANS_FONT.regular,
+                              fontSize: 13.5,
+                              textAlign: "center",
+                              lineHeight: 19,
+                            }}
                           >
                             {records.length === 0
                               ? "Add or import passwords to check your vault security."
@@ -274,7 +364,7 @@ export default function SecurityScreen() {
                             </RNHostView>
 
                             <Column modifiers={[weight(1)]} verticalArrangement={{ spacedBy: 4 }}>
-                              <ComposeText style={{ typography: "titleMedium" }}>
+                              <ComposeText style={{ typography: "titleMedium" }} maxLines={1}>
                                 {record.site}
                               </ComposeText>
 
@@ -313,13 +403,58 @@ export default function SecurityScreen() {
                         );
                       })
                     )}
-                  </>
-                )}
-              </LazyColumn>
-            </PullToRefreshBox>
-          </Host>
-        </View>
-      </TabTransitionView>
-    </SafeAreaView>
+                  </LazyColumn>
+                </PullToRefreshBox>
+              </Host>
+            </View>
+          )}
+        </TabTransitionView>
+      </SafeAreaView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  topGlow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  staticHeader: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 14,
+  },
+  medallion: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  centerState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBottom: 96,
+  },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 28,
+    paddingVertical: 56,
+  },
+});

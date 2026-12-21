@@ -1,72 +1,20 @@
-import { NativeTabs } from "expo-router/native-tabs";
+import { Tabs } from "expo-router";
 
-import { useAppColors } from "@/hooks/use-app-colors";
+import { FloatingTabBar } from "@/components/ui/floating-tab-bar";
 
 export default function TabsLayout() {
-  const { isDark, colors, monetActive } = useAppColors();
-  const selectedTabColor = monetActive ? colors.primary : colors.onSurface;
-  const indicatorColor = monetActive ? colors.secondaryContainer : isDark ? "#232833" : "#E4E7E6";
-  const rippleColor = monetActive ? colors.primaryContainer : colors.surfaceContainerHigh;
-
   return (
-    <NativeTabs
-      backgroundColor={colors.surfaceContainer}
-      indicatorColor={indicatorColor}
-      rippleColor={rippleColor}
-      labelVisibilityMode="labeled"
-      iconColor={{ default: colors.onSurfaceVariant, selected: selectedTabColor }}
-      labelStyle={{
-        default: { color: colors.onSurfaceVariant, fontWeight: "500" },
-        selected: { color: selectedTabColor, fontWeight: "700" },
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarShowLabel: false,
       }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
     >
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Generate</NativeTabs.Trigger.Label>
-
-        <NativeTabs.Trigger.Icon
-          src={{
-            default: require("@/assets/images/tabIcons/generate.png"),
-            selected: require("@/assets/images/tabIcons/generate-filled.png"),
-          }}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="vault">
-        <NativeTabs.Trigger.Label>Vault</NativeTabs.Trigger.Label>
-
-        <NativeTabs.Trigger.Icon
-          src={{
-            default: require("@/assets/images/tabIcons/folder.png"),
-            selected: require("@/assets/images/tabIcons/folder-filled.png"),
-          }}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="security">
-        <NativeTabs.Trigger.Label>Security</NativeTabs.Trigger.Label>
-
-        <NativeTabs.Trigger.Icon
-          src={{
-            default: require("@/assets/images/tabIcons/shield.png"),
-            selected: require("@/assets/images/tabIcons/shield-filled.png"),
-          }}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-
-        <NativeTabs.Trigger.Icon
-          src={{
-            default: require("@/assets/images/tabIcons/settings.png"),
-            selected: require("@/assets/images/tabIcons/settings-filled.png"),
-          }}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      <Tabs.Screen name="index" options={{ title: "Generate" }} />
+      <Tabs.Screen name="vault" options={{ title: "Vault" }} />
+      <Tabs.Screen name="security" options={{ title: "Security" }} />
+      <Tabs.Screen name="settings" options={{ title: "Settings" }} />
+    </Tabs>
   );
 }

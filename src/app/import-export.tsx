@@ -1,12 +1,5 @@
-import {
-  Column,
-  Text as ComposeText,
-  Host,
-  ListItem,
-  LoadingIndicator,
-  RNHostView,
-} from "@expo/ui/jetpack-compose";
-import { clickable, clip, fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
+import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
 import * as Haptics from "expo-haptics";
@@ -20,12 +13,12 @@ import {
   Upload,
 } from "lucide-react-native";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { getGroupedItemShape } from "@/components/ui/settings-section";
-import { Text } from "@/components/ui/text";
+import { SatinListRow } from "@/components/ui/satin-list-row";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 import { filterDuplicateImportRecords, parseImportFile } from "@/lib/import-export";
 import { fetchVaultRecords, saveVaultRecord, togglePinVaultRecord } from "@/lib/vault";
 import { useSecurityActivityStore } from "@/stores/security-activity-store";
@@ -67,7 +60,7 @@ export default function ImportExportScreen() {
 
     try {
       const picked = await DocumentPicker.getDocumentAsync({
-        type: ["text/csv", "text/comma-separated-values", "application/json", "text/plain", "*/*"],
+        type: ["text/csv", "text/comma-separated-values", "application/csv", "application/json"],
         copyToCacheDirectory: true,
         multiple: false,
       });
@@ -77,7 +70,6 @@ export default function ImportExportScreen() {
       }
 
       const asset = picked.assets[0];
-
       const content = await new File(asset.uri).text();
       const parsed = parseImportFile(content, asset.name);
 
@@ -201,100 +193,67 @@ export default function ImportExportScreen() {
 
   return (
     <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView className="flex-1" contentContainerClassName="gap-5 px-4 pt-2 pb-8">
-        <Host
-          matchContents={{ vertical: true }}
-          style={{ width: "100%" }}
-          colorScheme={isDark ? "dark" : "light"}
-          seedColor={seedColor}
-        >
-          <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 2 }}>
-            <ListItem
-              colors={{ containerColor: colors.surfaceContainer }}
-              modifiers={[
-                fillMaxWidth(),
-                clip(getGroupedItemShape(0, 2)),
-                clickable(() => void handleImport()),
-              ]}
-            >
-              <ListItem.LeadingContent>
-                <RNHostView matchContents>
-                  <Upload size={20} color={colors.onSurfaceVariant} />
-                </RNHostView>
-              </ListItem.LeadingContent>
-
-              <ListItem.HeadlineContent>
-                <ComposeText>{isImporting ? "Importing..." : "Import"}</ComposeText>
-              </ListItem.HeadlineContent>
-
-              <ListItem.SupportingContent>
-                <ComposeText>Auto-detects CSV or JSON file</ComposeText>
-              </ListItem.SupportingContent>
-
-              <ListItem.TrailingContent>
-                {isImporting ? (
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <View style={styles.group}>
+          <SatinListRow
+            title={isImporting ? "Importing..." : "Import"}
+            subtitle="Auto-detects CSV or JSON file"
+            index={0}
+            count={2}
+            disabled={isImporting}
+            onPress={() => void handleImport()}
+            icon={<Upload size={20} color={colors.onSurfaceVariant} strokeWidth={2} />}
+            trailing={
+              isImporting ? (
+                <Host
+                  style={{ width: 22, height: 22 }}
+                  colorScheme={isDark ? "dark" : "light"}
+                  seedColor={seedColor}
+                >
                   <LoadingIndicator color={colors.primary} modifiers={[size(20, 20)]} />
-                ) : (
-                  <RNHostView matchContents>
-                    <ChevronRight size={20} color={colors.onSurfaceVariant} />
-                  </RNHostView>
-                )}
-              </ListItem.TrailingContent>
-            </ListItem>
+                </Host>
+              ) : (
+                <ChevronRight size={18} color={colors.onSurfaceVariant} strokeWidth={2} />
+              )
+            }
+          />
 
-            <ListItem
-              colors={{ containerColor: colors.surfaceContainer }}
-              modifiers={[
-                fillMaxWidth(),
-                clip(getGroupedItemShape(1, 2)),
-                clickable(() => router.push("/export")),
-              ]}
-            >
-              <ListItem.LeadingContent>
-                <RNHostView matchContents>
-                  <Download size={20} color={colors.onSurfaceVariant} />
-                </RNHostView>
-              </ListItem.LeadingContent>
-
-              <ListItem.HeadlineContent>
-                <ComposeText>Export</ComposeText>
-              </ListItem.HeadlineContent>
-
-              <ListItem.SupportingContent>
-                <ComposeText>Export all or selected records</ComposeText>
-              </ListItem.SupportingContent>
-
-              <ListItem.TrailingContent>
-                <RNHostView matchContents>
-                  <ChevronRight size={20} color={colors.onSurfaceVariant} />
-                </RNHostView>
-              </ListItem.TrailingContent>
-            </ListItem>
-          </Column>
-        </Host>
+          <SatinListRow
+            title="Export"
+            subtitle="Export all or selected records"
+            index={1}
+            count={2}
+            onPress={() => router.push("/export")}
+            icon={<Download size={20} color={colors.onSurfaceVariant} strokeWidth={2} />}
+            trailing={<ChevronRight size={18} color={colors.onSurfaceVariant} strokeWidth={2} />}
+          />
+        </View>
 
         {importStatus ? (
           <View
-            style={{
-              backgroundColor:
-                importStatus.type === "success" ? colors.primaryContainer : colors.errorContainer,
-            }}
-            className="flex-row items-start gap-3 rounded-2xl px-4 py-3.5"
+            style={[
+              styles.statusCard,
+              {
+                backgroundColor:
+                  importStatus.type === "success" ? colors.primaryContainer : colors.errorContainer,
+              },
+            ]}
           >
             {importStatus.type === "success" ? (
               <CheckCircle2 size={18} color={colors.onPrimaryContainer} style={{ marginTop: 2 }} />
             ) : (
               <AlertCircle size={18} color={colors.onErrorContainer} style={{ marginTop: 2 }} />
             )}
-            <View className="flex-1 gap-0.5">
+            <View style={styles.statusText}>
               <Text
                 style={{
                   color:
                     importStatus.type === "success"
                       ? colors.onPrimaryContainer
                       : colors.onErrorContainer,
+                  fontFamily: SANS_FONT.semiBold,
+                  fontSize: 13.5,
                 }}
-                className="text-sm font-semibold"
               >
                 {importStatus.title}
               </Text>
@@ -304,8 +263,11 @@ export default function ImportExportScreen() {
                     importStatus.type === "success"
                       ? colors.onPrimaryContainer
                       : colors.onErrorContainer,
+                  fontFamily: SANS_FONT.regular,
+                  fontSize: 12,
+                  lineHeight: 17,
+                  opacity: 0.9,
                 }}
-                className="text-xs leading-4 opacity-90"
               >
                 {importStatus.description}
               </Text>
@@ -313,9 +275,16 @@ export default function ImportExportScreen() {
           </View>
         ) : null}
 
-        <View className="gap-2 px-1">
+        <View style={styles.note}>
           <Info size={16} color={colors.onSurfaceVariant} />
-          <Text style={{ color: colors.onSurfaceVariant }} className="text-xs leading-5">
+          <Text
+            style={{
+              color: colors.onSurfaceVariant,
+              fontFamily: SANS_FONT.regular,
+              fontSize: 12,
+              lineHeight: 18,
+            }}
+          >
             Exported CSV and JSON files contain your passwords in plaintext. Store them in a secure
             location and delete temporary copies when finished.
           </Text>
@@ -324,3 +293,34 @@ export default function ImportExportScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    gap: 20,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 32,
+  },
+  group: {
+    gap: 3,
+  },
+  statusCard: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  statusText: {
+    flex: 1,
+    gap: 2,
+  },
+  note: {
+    gap: 8,
+    paddingHorizontal: 4,
+  },
+});
