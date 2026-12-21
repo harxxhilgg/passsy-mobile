@@ -78,7 +78,6 @@ export function PasswordDisplayCard({
         styles.card,
         {
           backgroundColor: colors.surfaceContainer,
-          borderColor: satin.hairline,
         },
       ]}
     >
@@ -154,7 +153,6 @@ const styles = StyleSheet.create({
   card: {
     marginHorizontal: 16,
     borderRadius: 24,
-    borderWidth: 1,
     padding: 18,
     gap: 16,
   },

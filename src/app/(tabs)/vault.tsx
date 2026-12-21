@@ -1,33 +1,30 @@
-import {
-  Button,
-  ContainedLoadingIndicator,
-  Host,
-  LazyColumn,
-  PullToRefreshBox,
-  RNHostView,
-  Shape,
-} from "@expo/ui/jetpack-compose";
-import { fillMaxSize, fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
+import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { AlertCircle, KeyRound, RefreshCw, SearchX } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, ToastAndroid, View } from "react-native";
+import { StyleSheet, Text, ToastAndroid, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
+import { NativeVaultList, type NativeVaultItem } from "../../../modules/satin-ui";
 import { BeaconDot } from "@/components/ui/beacon-dot";
+import { SatinButton } from "@/components/ui/satin-button";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
-import { Text } from "@/components/ui/text";
 import { DeleteRecordDialog } from "@/components/vault/delete-record-dialog";
 import { SiteAccountsSheet } from "@/components/vault/site-accounts-sheet";
-import { VaultRecordList } from "@/components/vault/vault-record-list";
 import { VaultSearchBar } from "@/components/vault/vault-search-bar";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 import {
   deleteVaultRecord,
   fetchVaultRecords,
+  getCleanDomain,
+  getFaviconUrl,
   groupVaultRecords,
+  isValidFaviconDomain,
   togglePinVaultRecord,
   type VaultRecord,
 } from "@/lib/vault";
@@ -50,7 +47,7 @@ function formatVaultSyncError(err: unknown): string {
 }
 
 export default function VaultScreen() {
-  const { isDark, seedColor, colors } = useAppColors();
+  const { isDark, monetActive, seedColor, colors, satin } = useAppColors();
   const user = useAuthStore((state) => state.user);
   const userId = user?.id;
 
@@ -149,11 +146,61 @@ export default function VaultScreen() {
     );
   }, [records, searchQuery]);
 
+  const grouped = useMemo(() => groupVaultRecords(filteredRecords), [filteredRecords]);
+
   const activeSiteGroup = useMemo(() => {
     if (!selectedSiteKey) return null;
-    const { siteGroups } = groupVaultRecords(filteredRecords);
-    return siteGroups.find((group) => group.key === selectedSiteKey) ?? null;
-  }, [filteredRecords, selectedSiteKey]);
+    return grouped.siteGroups.find((group) => group.key === selectedSiteKey) ?? null;
+  }, [grouped.siteGroups, selectedSiteKey]);
+
+  const nativeItems = useMemo<NativeVaultItem[]>(() => {
+    const toFavicon = (site: string) => {
+      const domain = getCleanDomain(site);
+      return isValidFaviconDomain(domain) ? getFaviconUrl(domain) : null;
+    };
+
+    const pinnedItems: NativeVaultItem[] = grouped.pinned.map((record) => ({
+      id: record.id,
+      site: record.site,
+      subtitle: record.email || record.username || "",
+      isPinned: true,
+      isGroup: false,
+      count: 1,
+      faviconUrl: toFavicon(record.site),
+    }));
+
+    const accountItems: NativeVaultItem[] = grouped.siteGroups.map((group) => {
+      if (group.records.length === 1) {
+        const single = group.records[0];
+        return {
+          id: single.id,
+          site: single.site,
+          subtitle: single.email || single.username || "",
+          isPinned: single.isPinned,
+          isGroup: false,
+          count: 1,
+          faviconUrl: toFavicon(single.site),
+        };
+      }
+      return {
+        id: group.key,
+        site: group.site,
+        subtitle: "",
+        isPinned: false,
+        isGroup: true,
+        count: group.records.length,
+        faviconUrl: toFavicon(group.site),
+      };
+    });
+
+    return [...pinnedItems, ...accountItems];
+  }, [grouped]);
+
+  const recordById = useMemo(() => {
+    const map = new Map<string, VaultRecord>();
+    for (const r of records) map.set(r.id, r);
+    return map;
+  }, [records]);
 
   const handlePressRecord = useCallback((record: VaultRecord) => {
     router.push({ pathname: "/vault/[id]", params: { id: record.id } });
@@ -163,22 +210,17 @@ export default function VaultScreen() {
     async (record: VaultRecord) => {
       const nextPinned = !record.isPinned;
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
-      // Optimistic update so pinned records immediately move to the top.
       upsertRecord({ ...record, isPinned: nextPinned });
 
       try {
         const updated = await togglePinVaultRecord(record.id, nextPinned);
         upsertRecord(updated);
       } catch (err) {
-        // Revert optimistic update on failure.
         upsertRecord(record);
-        if (Platform.OS === "android") {
-          ToastAndroid.show(
-            err instanceof Error ? err.message : "Failed to update pin state",
-            ToastAndroid.SHORT,
-          );
-        }
+        ToastAndroid.show(
+          err instanceof Error ? err.message : "Failed to update pin state",
+          ToastAndroid.SHORT,
+        );
       }
     },
     [upsertRecord],
@@ -199,191 +241,240 @@ export default function VaultScreen() {
       });
       removeRecord(deletingRecord.id);
       setDeletingRecord(null);
-      if (Platform.OS === "android") {
-        ToastAndroid.show("Record deleted", ToastAndroid.SHORT);
-      }
+      ToastAndroid.show("Record deleted", ToastAndroid.SHORT);
     } catch (err) {
-      if (Platform.OS === "android") {
-        ToastAndroid.show(
-          err instanceof Error ? err.message : "Failed to delete record",
-          ToastAndroid.SHORT,
-        );
-      }
+      ToastAndroid.show(
+        err instanceof Error ? err.message : "Failed to delete record",
+        ToastAndroid.SHORT,
+      );
     } finally {
       setIsDeleting(false);
     }
   }, [deletingRecord, isDeleting, removeRecord]);
 
+  const topGlow =
+    monetActive && isDark
+      ? "rgba(255, 255, 255, 0.06)"
+      : isDark
+        ? "rgba(255, 255, 255, 0.08)"
+        : "rgba(12, 12, 16, 0.045)";
+
   return (
-    <SafeAreaView
-      edges={["top"]}
-      style={{ flex: 1, backgroundColor: colors.background }}
-      className="pt-3"
-    >
-      <TabTransitionView>
-        <View className="flex-1 gap-4">
-          <VaultSearchBar
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            onPressAdd={() => router.push("/vault/form")}
-          />
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[topGlow, "transparent"]}
+        style={styles.topGlow}
+      />
 
-          <View className="flex-row items-center justify-between px-4">
-            <Text
-              style={{ color: colors.onSurfaceVariant, letterSpacing: 1.5 }}
-              className="text-[11px] font-semibold uppercase"
-            >
-              Saved Records
-            </Text>
+      <SafeAreaView edges={["top"]} style={styles.safeArea}>
+        <TabTransitionView>
+          <View style={styles.container}>
+            <VaultSearchBar
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              onPressAdd={() => router.push("/vault/form")}
+            />
 
-            <View
-              style={{
-                backgroundColor: colors.surfaceContainer,
-                borderColor: colors.outlineVariant,
-                borderWidth: 1,
-              }}
-              className="flex-row items-center gap-1 rounded-full px-3 py-1"
-            >
-              <BeaconDot color={colors.primary} size={6} />
+            <View style={styles.sectionHeader}>
               <Text
-                style={{ color: colors.onSurface, fontVariant: ["tabular-nums"] }}
-                className="text-xs font-medium"
+                style={{
+                  color: colors.onSurfaceVariant,
+                  fontFamily: SANS_FONT.semiBold,
+                  fontSize: 11,
+                  letterSpacing: 1.4,
+                  textTransform: "uppercase",
+                }}
               >
-                {`${records.length} saved`}
+                Saved Records
               </Text>
-            </View>
-          </View>
 
-          <Host style={{ flex: 1 }} colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-            <PullToRefreshBox
-              isRefreshing={isRefreshing}
-              onRefresh={() => void handleRefresh()}
-              contentAlignment="topCenter"
-              modifiers={[fillMaxSize()]}
-              indicator={{
-                color: colors.primary,
-                containerColor: colors.surfaceContainerHighest,
-              }}
-            >
-              <LazyColumn
-                modifiers={[fillMaxSize()]}
-                contentPadding={{ start: 16, end: 16, bottom: 32 }}
-                verticalArrangement={{ spacedBy: 4 }}
+              <View
+                style={[
+                  styles.statusPill,
+                  {
+                    backgroundColor: colors.surfaceContainer,
+                  },
+                ]}
               >
-                {isLoading ? (
-                  <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-                    <View className="items-center justify-center py-16">
-                      <Host
-                        style={{ width: 48, height: 48 }}
-                        colorScheme={isDark ? "dark" : "light"}
-                        seedColor={seedColor}
-                      >
-                        <ContainedLoadingIndicator
-                          color={colors.primary}
-                          modifiers={[size(40, 40)]}
-                        />
-                      </Host>
-                    </View>
-                  </RNHostView>
-                ) : filteredRecords.length === 0 ? (
-                  <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-                    <View className="items-center justify-center gap-2 px-6 py-20">
-                      {searchQuery.trim() ? (
-                        <SearchX size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
-                      ) : fetchError ? (
-                        <AlertCircle size={42} color={colors.error} strokeWidth={1.75} />
-                      ) : (
-                        <KeyRound size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
-                      )}
-                      <Text
-                        style={{ color: colors.onSurface }}
-                        className="mt-2 text-lg font-medium"
-                      >
-                        {searchQuery.trim()
-                          ? "No matching records"
-                          : fetchError
-                            ? "Could not load vault"
-                            : "No saved records yet"}
-                      </Text>
-                      <Text
-                        style={{ color: colors.onSurfaceVariant }}
-                        className="text-center text-sm"
-                      >
-                        {searchQuery.trim()
-                          ? "Try searching by site, email, or username."
-                          : fetchError
-                            ? fetchError
-                            : "Tap + to save your first credential."}
-                      </Text>
-                      {!searchQuery.trim() && fetchError ? (
-                        <Host
-                          matchContents
-                          style={{ marginTop: 8 }}
-                          colorScheme={isDark ? "dark" : "light"}
-                          seedColor={seedColor}
-                        >
-                          <Button
-                            enabled={!isRefreshing}
-                            shape={Shape.Pill({})}
-                            contentPadding={{ top: 10, bottom: 10, start: 18, end: 18 }}
-                            colors={{
-                              containerColor: colors.primary,
-                              contentColor: colors.onPrimary,
-                            }}
-                            onClick={() => void handleRefresh()}
-                          >
-                            <RNHostView matchContents>
-                              <View className="flex-row items-center gap-1.5">
-                                <RefreshCw size={14} color={colors.onPrimary} />
-                                <Text
-                                  style={{ color: colors.onPrimary }}
-                                  className="text-xs font-semibold"
-                                >
-                                  Retry
-                                </Text>
-                              </View>
-                            </RNHostView>
-                          </Button>
-                        </Host>
-                      ) : null}
-                    </View>
-                  </RNHostView>
+                <BeaconDot color={colors.primary} size={6} />
+                <Text
+                  style={{
+                    color: colors.onSurface,
+                    fontFamily: SANS_FONT.medium,
+                    fontSize: 11.5,
+                    fontVariant: ["tabular-nums"],
+                  }}
+                >
+                  {`${records.length} saved`}
+                </Text>
+              </View>
+            </View>
+
+            {isLoading ? (
+              <View style={styles.centerState}>
+                <Host
+                  style={{ width: 44, height: 44 }}
+                  colorScheme={isDark ? "dark" : "light"}
+                  seedColor={seedColor}
+                >
+                  <LoadingIndicator color={colors.primary} modifiers={[size(36, 36)]} />
+                </Host>
+              </View>
+            ) : filteredRecords.length === 0 ? (
+              <View style={styles.emptyState}>
+                {searchQuery.trim() ? (
+                  <SearchX size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                ) : fetchError ? (
+                  <AlertCircle size={42} color={colors.error} strokeWidth={1.75} />
                 ) : (
-                  <VaultRecordList
-                    records={filteredRecords}
-                    onPressRecord={handlePressRecord}
-                    onPressSiteGroup={(group) => setSelectedSiteKey(group.key)}
-                    onTogglePin={(record) => void handleTogglePin(record)}
-                    onEditRecord={(record) =>
-                      router.push({ pathname: "/vault/form", params: { id: record.id } })
-                    }
-                    onDeleteRecord={(record) => setDeletingRecord(record)}
-                  />
+                  <KeyRound size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
                 )}
-              </LazyColumn>
-            </PullToRefreshBox>
-          </Host>
-        </View>
-      </TabTransitionView>
+                <Text
+                  style={{
+                    color: colors.onSurface,
+                    fontFamily: SANS_FONT.semiBold,
+                    fontSize: 17,
+                    marginTop: 8,
+                  }}
+                >
+                  {searchQuery.trim()
+                    ? "No matching records"
+                    : fetchError
+                      ? "Could not load vault"
+                      : "No saved records yet"}
+                </Text>
+                <Text
+                  style={{
+                    color: colors.onSurfaceVariant,
+                    fontFamily: SANS_FONT.regular,
+                    fontSize: 13.5,
+                    textAlign: "center",
+                    lineHeight: 19,
+                  }}
+                >
+                  {searchQuery.trim()
+                    ? "Try searching by site, email, or username."
+                    : fetchError
+                      ? fetchError
+                      : "Tap + to save your first credential."}
+                </Text>
+                {!searchQuery.trim() && fetchError ? (
+                  <View style={styles.retryWrap}>
+                    <SatinButton
+                      label="Retry"
+                      height={44}
+                      isLoading={isRefreshing}
+                      onPress={() => void handleRefresh()}
+                      leading={<RefreshCw size={15} color={satin.buttonText} strokeWidth={2} />}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <NativeVaultList
+                items={nativeItems}
+                isRefreshing={isRefreshing}
+                isDark={isDark}
+                useDynamic={monetActive}
+                style={styles.listFlex}
+                onRefresh={() => void handleRefresh()}
+                onPressRecord={(event) => {
+                  const rec = recordById.get(event.nativeEvent.id);
+                  if (rec) handlePressRecord(rec);
+                }}
+                onPressGroup={(event) => setSelectedSiteKey(event.nativeEvent.key)}
+                onTogglePin={(event) => {
+                  const rec = recordById.get(event.nativeEvent.id);
+                  if (rec) void handleTogglePin(rec);
+                }}
+                onEdit={(event) =>
+                  router.push({ pathname: "/vault/form", params: { id: event.nativeEvent.id } })
+                }
+                onDelete={(event) => {
+                  const rec = recordById.get(event.nativeEvent.id);
+                  if (rec) setDeletingRecord(rec);
+                }}
+              />
+            )}
+          </View>
+        </TabTransitionView>
 
-      <SiteAccountsSheet
-        group={activeSiteGroup}
-        onDismiss={() => setSelectedSiteKey(null)}
-        onPressRecord={handlePressRecord}
-        onTogglePin={(record) => void handleTogglePin(record)}
-        onEditRecord={(record) =>
-          router.push({ pathname: "/vault/form", params: { id: record.id } })
-        }
-        onDeleteRecord={(record) => setDeletingRecord(record)}
-      />
+        <SiteAccountsSheet
+          group={activeSiteGroup}
+          onDismiss={() => setSelectedSiteKey(null)}
+          onPressRecord={handlePressRecord}
+          onTogglePin={(record) => void handleTogglePin(record)}
+          onEditRecord={(record) =>
+            router.push({ pathname: "/vault/form", params: { id: record.id } })
+          }
+          onDeleteRecord={(record) => setDeletingRecord(record)}
+        />
 
-      <DeleteRecordDialog
-        visible={Boolean(deletingRecord)}
-        site={deletingRecord?.site ?? ""}
-        isDeleting={isDeleting}
-        onConfirm={() => void handleConfirmDelete()}
-        onDismiss={() => setDeletingRecord(null)}
-      />
-    </SafeAreaView>
+        <DeleteRecordDialog
+          visible={Boolean(deletingRecord)}
+          site={deletingRecord?.site ?? ""}
+          isDeleting={isDeleting}
+          onConfirm={() => void handleConfirmDelete()}
+          onDismiss={() => setDeletingRecord(null)}
+        />
+      </SafeAreaView>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  topGlow: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 220,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  container: {
+    flex: 1,
+    gap: 16,
+    paddingTop: 12,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+  },
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+  listFlex: {
+    flex: 1,
+  },
+  centerState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBottom: 96,
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 28,
+    paddingBottom: 96,
+  },
+  retryWrap: {
+    width: 140,
+    marginTop: 12,
+  },
+});

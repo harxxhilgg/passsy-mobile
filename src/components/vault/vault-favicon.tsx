@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { Globe } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { useAppColors } from "@/hooks/use-app-colors";
 import { getCleanDomain, getFaviconUrl, isValidFaviconDomain } from "@/lib/vault";
@@ -18,33 +18,40 @@ export function VaultFavicon({ site, size = "md" }: VaultFaviconProps) {
   const domain = useMemo(() => getCleanDomain(site), [site]);
   const showImage = isValidFaviconDomain(domain) && !hasError;
   const isLarge = size === "lg";
+  const boxSize = isLarge ? 64 : 42;
+  const imgSize = isLarge ? 32 : 22;
 
   return (
     <View
-      style={{
-        backgroundColor: colors.surfaceContainerHigh,
-        borderColor: colors.outlineVariant,
-      }}
-      className={
-        isLarge
-          ? "h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border"
-          : "h-10 w-10 items-center justify-center overflow-hidden rounded-xl border"
-      }
+      style={[
+        styles.circle,
+        {
+          width: boxSize,
+          height: boxSize,
+          borderRadius: boxSize / 2,
+          backgroundColor: colors.background,
+        },
+      ]}
     >
       {showImage ? (
         <Image
           source={{ uri: getFaviconUrl(domain) }}
-          style={
-            isLarge
-              ? { width: 34, height: 34, borderRadius: 6 }
-              : { width: 22, height: 22, borderRadius: 4 }
-          }
+          style={{ width: imgSize, height: imgSize, borderRadius: imgSize / 2 }}
           contentFit="contain"
           onError={() => setHasError(true)}
         />
       ) : (
-        <Globe size={isLarge ? 26 : 18} color={colors.onSurfaceVariant} />
+        <Globe size={isLarge ? 26 : 20} color={colors.onSurfaceVariant} strokeWidth={1.9} />
       )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  circle: {
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    flexShrink: 0,
+  },
+});

@@ -2,7 +2,12 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 import { useAppColors } from "@/hooks/use-app-colors";
 
@@ -50,8 +55,12 @@ export function SatinIconButton({
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
         onPress();
       }}
-      onPressIn={() => scale.set(withSpring(0.94, { damping: 20, stiffness: 380 }))}
-      onPressOut={() => scale.set(withSpring(1, { damping: 20, stiffness: 380 }))}
+      onPressIn={() =>
+        scale.set(withTiming(0.94, { duration: 90, easing: Easing.out(Easing.cubic) }))
+      }
+      onPressOut={() =>
+        scale.set(withTiming(1, { duration: 140, easing: Easing.out(Easing.cubic) }))
+      }
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[

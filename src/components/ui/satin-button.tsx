@@ -1,8 +1,15 @@
+import { Host, LoadingIndicator } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 
 import { useAppColors } from "@/hooks/use-app-colors";
 import { SANS_FONT } from "@/lib/fonts";
@@ -16,6 +23,7 @@ interface SatinButtonProps {
   isLoading?: boolean;
   disabled?: boolean;
   height?: number;
+  variant?: "primary" | "destructive";
 }
 
 export function SatinButton({
@@ -25,8 +33,9 @@ export function SatinButton({
   isLoading = false,
   disabled = false,
   height = 52,
+  variant = "primary",
 }: SatinButtonProps) {
-  const { satin } = useAppColors();
+  const { isDark, seedColor, satin } = useAppColors();
   const scale = useSharedValue(1);
   const dim = useSharedValue(1);
 
@@ -36,15 +45,22 @@ export function SatinButton({
   }));
 
   const isDisabled = disabled || isLoading;
+  const isDestructive = variant === "destructive";
+
+  const gradientColors: readonly [string, string] = isDestructive
+    ? ["#B9383A", "#831F22"]
+    : satin.buttonGradient;
+  const rimColor = isDestructive ? "rgba(255, 255, 255, 0.28)" : satin.buttonRim;
+  const textColor = isDestructive ? "#FFFFFF" : satin.buttonText;
 
   const handlePressIn = () => {
-    scale.set(withSpring(0.98, { damping: 20, stiffness: 380 }));
-    dim.set(withSpring(0.92, { damping: 20, stiffness: 380 }));
+    scale.set(withTiming(0.98, { duration: 90, easing: Easing.out(Easing.cubic) }));
+    dim.set(withTiming(0.92, { duration: 90, easing: Easing.out(Easing.cubic) }));
   };
 
   const handlePressOut = () => {
-    scale.set(withSpring(1, { damping: 20, stiffness: 380 }));
-    dim.set(withSpring(1, { damping: 20, stiffness: 380 }));
+    scale.set(withTiming(1, { duration: 140, easing: Easing.out(Easing.cubic) }));
+    dim.set(withTiming(1, { duration: 140, easing: Easing.out(Easing.cubic) }));
   };
 
   const handlePress = () => {
@@ -73,7 +89,7 @@ export function SatinButton({
       ]}
     >
       <LinearGradient
-        colors={[satin.buttonGradient[0], satin.buttonGradient[1]]}
+        colors={[gradientColors[0], gradientColors[1]]}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 1 }}
         style={[
@@ -81,26 +97,34 @@ export function SatinButton({
           {
             borderRadius: 999,
             borderWidth: 1,
-            borderColor: satin.buttonRim,
+            borderColor: rimColor,
           },
         ]}
       >
         <View style={styles.content}>
           {isLoading ? (
-            <ActivityIndicator size="small" color={satin.buttonText} />
+            <Host
+              style={{ width: 24, height: 24 }}
+              colorScheme={isDark ? "dark" : "light"}
+              seedColor={seedColor}
+            >
+              <LoadingIndicator color={textColor} modifiers={[size(22, 22)]} />
+            </Host>
           ) : (
-            (leading ?? null)
+            <>
+              {leading ?? null}
+              <Text
+                style={{
+                  color: textColor,
+                  fontFamily: SANS_FONT.medium,
+                  fontSize: 15,
+                  letterSpacing: -0.1,
+                }}
+              >
+                {label}
+              </Text>
+            </>
           )}
-          <Text
-            style={{
-              color: satin.buttonText,
-              fontFamily: SANS_FONT.medium,
-              fontSize: 15,
-              letterSpacing: -0.1,
-            }}
-          >
-            {label}
-          </Text>
         </View>
       </LinearGradient>
     </AnimatedPressable>

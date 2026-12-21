@@ -1,20 +1,21 @@
-import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { useEffect } from "react";
-import { Image, type ImageSourcePropType, Pressable, StyleSheet, View } from "react-native";
+import {
+  Image,
+  type ImageSourcePropType,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 
 import { useAppColors } from "@/hooks/use-app-colors";
 
-const DOCK_WIDTH = 276;
-const DOCK_HEIGHT = 60;
-const DOCK_PADDING = 8;
-const PILL_WIDTH = 56;
-const PILL_HEIGHT = 44;
 const TAB_COUNT = 4;
-const SLOT_STEP = (DOCK_WIDTH - DOCK_PADDING * 2 - PILL_WIDTH) / (TAB_COUNT - 1);
+const DOCK_PADDING = 9;
 
 const TAB_CONFIG: Record<
   string,
@@ -53,45 +54,62 @@ export function FloatingTabBar({
   navigateToTab,
   insets,
 }: BottomTabBarProps) {
-  const { isDark, monetActive, colors, satin } = useAppColors();
+  const { colors, satin } = useAppColors();
+  const { width: screenWidth } = useWindowDimensions();
+
+  // Scale smoothly so the dock feels well-proportioned on both 6" and 6.7"+ phones.
+  const dockWidth = Math.round(Math.min(344, Math.max(296, screenWidth * 0.8)));
+  const dockHeight = dockWidth >= 324 ? 68 : 64;
+  const pillWidth = Math.round((dockWidth - DOCK_PADDING * 2) * 0.22);
+  const pillHeight = dockHeight - 16;
+  const iconSize = dockWidth >= 324 ? 24 : 22;
+  const slotStep = (dockWidth - DOCK_PADDING * 2 - pillWidth) / (TAB_COUNT - 1);
 
   const activeIndex = state.index;
-  const translateX = useSharedValue(activeIndex * SLOT_STEP);
+  const translateX = useSharedValue(activeIndex * slotStep);
 
   useEffect(() => {
     translateX.set(
-      withSpring(activeIndex * SLOT_STEP, {
+      withSpring(activeIndex * slotStep, {
         damping: 22,
         stiffness: 280,
         mass: 0.7,
       }),
     );
-  }, [activeIndex, translateX]);
+  }, [activeIndex, slotStep, translateX]);
 
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
   }));
 
-  const dockBg = monetActive
-    ? isDark
-      ? "rgba(20, 29, 34, 0.88)"
-      : "rgba(255, 255, 255, 0.86)"
-    : isDark
-      ? "rgba(18, 18, 21, 0.88)"
-      : "rgba(255, 255, 255, 0.88)";
+  const dockBg = colors.surfaceContainer;
 
   const bottomOffset = Math.max(insets.bottom, 16) + 6;
 
   return (
     <View pointerEvents="box-none" style={[styles.wrapper, { bottom: bottomOffset }]}>
-      <View style={[styles.shadow, { borderColor: satin.hairline }]}>
-        <BlurView
-          intensity={isDark ? 36 : 45}
-          tint={isDark ? "dark" : "light"}
-          style={[styles.dock, { backgroundColor: dockBg }]}
-        >
+      <View
+        style={[
+          styles.shadow,
+          {
+            width: dockWidth,
+            height: dockHeight,
+            borderColor: satin.hairline,
+          },
+        ]}
+      >
+        <View style={[styles.dock, { backgroundColor: dockBg }]}>
           {/* Animated metallic satin active pill indicator */}
-          <Animated.View style={[styles.activePillWrap, indicatorStyle]}>
+          <Animated.View
+            style={[
+              styles.activePillWrap,
+              indicatorStyle,
+              {
+                width: pillWidth,
+                height: pillHeight,
+              },
+            ]}
+          >
             <LinearGradient
               colors={[satin.buttonGradient[0], satin.buttonGradient[1]]}
               start={{ x: 0.5, y: 0 }}
@@ -134,13 +152,13 @@ export function FloatingTabBar({
                 testID={options.tabBarButtonTestID}
                 onPress={onPress}
                 onLongPress={onLongPress}
-                style={styles.tabSlot}
+                style={[styles.tabSlot, { width: pillWidth, height: pillHeight }]}
               >
                 <Image
                   source={isFocused ? config.filledIcon : config.icon}
                   style={{
-                    width: 22,
-                    height: 22,
+                    width: iconSize,
+                    height: iconSize,
                     tintColor: isFocused ? satin.buttonText : colors.onSurfaceVariant,
                   }}
                   resizeMode="contain"
@@ -148,7 +166,7 @@ export function FloatingTabBar({
               </Pressable>
             );
           })}
-        </BlurView>
+        </View>
       </View>
     </View>
   );
@@ -162,8 +180,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   shadow: {
-    width: DOCK_WIDTH,
-    height: DOCK_HEIGHT,
     borderRadius: 999,
     borderWidth: 1,
     shadowColor: "#000000",
@@ -184,8 +200,6 @@ const styles = StyleSheet.create({
   activePillWrap: {
     position: "absolute",
     left: DOCK_PADDING,
-    width: PILL_WIDTH,
-    height: PILL_HEIGHT,
     borderRadius: 999,
   },
   activePill: {
@@ -194,8 +208,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   tabSlot: {
-    width: PILL_WIDTH,
-    height: PILL_HEIGHT,
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",

@@ -22,15 +22,8 @@ import {
   PlayfairDisplay_700Bold,
   useFonts,
 } from "@expo-google-fonts/playfair-display";
-import {
-  Button,
-  ContainedLoadingIndicator,
-  FilledTonalIconButton,
-  Host,
-  RNHostView,
-  Shape,
-} from "@expo/ui/jetpack-compose";
-import { clip, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
+import { ContainedLoadingIndicator, Host } from "@expo/ui/jetpack-compose";
+import { size } from "@expo/ui/jetpack-compose/modifiers";
 import { PortalHost } from "@rn-primitives/portal";
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -39,13 +32,15 @@ import * as SystemUI from "expo-system-ui";
 import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react-native";
 import { useColorScheme } from "nativewind";
 import { useEffect } from "react";
-import { LogBox, Text, View } from "react-native";
+import { LogBox, Pressable, Text, View } from "react-native";
 import { configureReanimatedLogger, ReanimatedLogLevel } from "react-native-reanimated";
 import Toast, { type ToastConfig } from "react-native-toast-message";
 
 import { AppLockGate } from "@/components/app-lock/app-lock-gate";
 import { HistoryUndoToast } from "@/components/security/history-undo-toast";
+import { SatinIconButton } from "@/components/ui/satin-icon-button";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 import { useAppearanceStore } from "@/stores/appearance-store";
 import { useAuthStore } from "@/stores/auth-store";
 
@@ -127,23 +122,22 @@ export default function RootLayout() {
     headerStyle: {
       backgroundColor: colors.background,
     },
+    headerTitleStyle: {
+      fontFamily: SANS_FONT.semiBold,
+      fontSize: 17,
+      color: colors.onBackground,
+    },
     headerTintColor: colors.onBackground,
     headerLeft: () => (
       <View className="mr-3">
-        <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-          <FilledTonalIconButton
-            onClick={() => router.back()}
-            colors={{
-              containerColor: colors.surfaceContainer,
-              contentColor: colors.onSurface,
-            }}
-            modifiers={[size(40, 40), clip(Shapes.Circle)]}
-          >
-            <RNHostView matchContents>
-              <ArrowLeft size={20} color={colors.onSurface} />
-            </RNHostView>
-          </FilledTonalIconButton>
-        </Host>
+        <SatinIconButton
+          size={40}
+          borderRadius={20}
+          accessibilityLabel="Go back"
+          onPress={() => router.back()}
+        >
+          <ArrowLeft size={19} color={colors.onSurface} strokeWidth={2} />
+        </SatinIconButton>
       </View>
     ),
   };
@@ -254,29 +248,49 @@ export default function RootLayout() {
             offlineError: ({ text1, text2, props }) => (
               <View
                 style={{
-                  backgroundColor: colors.errorContainer,
-                  borderColor: colors.outlineVariant,
+                  marginHorizontal: 16,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  borderRadius: 999,
+                  backgroundColor: isDark ? "#2A1B1C" : colors.errorContainer,
+                  borderColor: isDark ? "rgba(242, 184, 181, 0.24)" : "rgba(179, 38, 30, 0.18)",
                   borderWidth: 1,
+                  paddingVertical: 14,
+                  paddingHorizontal: 16,
+                  shadowColor: "#000000",
+                  shadowOffset: { width: 0, height: 6 },
+                  shadowOpacity: 0.35,
+                  shadowRadius: 14,
+                  elevation: 8,
                 }}
-                className="mx-4 flex-row items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 shadow-md"
               >
-                <View className="flex-1 flex-row items-center gap-2.5">
-                  <AlertCircle size={18} color={colors.onErrorContainer} />
-                  <View className="flex-1">
+                <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <AlertCircle size={24} color={colors.onErrorContainer} strokeWidth={2} />
+                  <View style={{ flex: 1, gap: 1 }}>
                     {text1 ? (
                       <Text
-                        style={{ color: colors.onErrorContainer }}
-                        className="text-xs font-semibold"
                         numberOfLines={1}
+                        style={{
+                          fontSize: 14,
+                          lineHeight: 19,
+                          fontFamily: SANS_FONT.semiBold,
+                          color: isDark ? "#F4F4F5" : colors.onErrorContainer,
+                        }}
                       >
                         {text1}
                       </Text>
                     ) : null}
                     {text2 ? (
                       <Text
-                        style={{ color: colors.onErrorContainer }}
-                        className="text-xs opacity-90"
-                        numberOfLines={1}
+                        numberOfLines={2}
+                        style={{
+                          fontSize: 13,
+                          lineHeight: 17,
+                          fontFamily: SANS_FONT.regular,
+                          color: colors.onErrorContainer,
+                        }}
                       >
                         {text2}
                       </Text>
@@ -285,32 +299,47 @@ export default function RootLayout() {
                 </View>
 
                 {props?.onRetry ? (
-                  <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-                    <Button
-                      shape={Shape.Pill({})}
-                      contentPadding={{ top: 6, bottom: 6, start: 10, end: 10 }}
-                      colors={{
-                        containerColor: "transparent",
-                        contentColor: colors.onErrorContainer,
-                      }}
-                      onClick={() => {
+                  <View
+                    style={{
+                      borderRadius: 999,
+                      overflow: "hidden",
+                      backgroundColor: isDark
+                        ? "rgba(255, 255, 255, 0.10)"
+                        : "rgba(179, 38, 30, 0.10)",
+                    }}
+                  >
+                    <Pressable
+                      onPress={() => {
                         Toast.hide();
                         (props.onRetry as () => void)();
                       }}
+                      android_ripple={{
+                        color: isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(179, 38, 30, 0.14)",
+                      }}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 7,
+                        paddingVertical: 10,
+                        paddingHorizontal: 16,
+                      }}
                     >
-                      <RNHostView matchContents>
-                        <View className="flex-row items-center gap-1">
-                          <RefreshCw size={14} color={colors.onErrorContainer} />
-                          <Text
-                            style={{ color: colors.onErrorContainer }}
-                            className="text-xs font-semibold"
-                          >
-                            Refresh
-                          </Text>
-                        </View>
-                      </RNHostView>
-                    </Button>
-                  </Host>
+                      <RefreshCw
+                        size={16}
+                        color={isDark ? "#F4F4F5" : colors.onErrorContainer}
+                        strokeWidth={2.2}
+                      />
+                      <Text
+                        style={{
+                          fontFamily: SANS_FONT.semiBold,
+                          fontSize: 13.5,
+                          color: isDark ? "#F4F4F5" : colors.onErrorContainer,
+                        }}
+                      >
+                        Refresh
+                      </Text>
+                    </Pressable>
+                  </View>
                 ) : null}
               </View>
             ),

@@ -1,38 +1,25 @@
 import {
-  Box,
-  Button,
-  Column,
   Text as ComposeText,
-  FilledTonalIconButton,
   Host,
   IconButton,
-  LoadingIndicator,
   OutlinedTextField,
   RNHostView,
-  Row,
   type TextFieldRef,
   useNativeState,
 } from "@expo/ui/jetpack-compose";
-import {
-  alpha,
-  clip,
-  fillMaxSize,
-  fillMaxWidth,
-  imePadding,
-  padding,
-  Shapes,
-  size,
-  verticalScroll,
-  weight,
-} from "@expo/ui/jetpack-compose/modifiers";
+import { fillMaxWidth, size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
-import { Eye, EyeOff, Info, Sparkles } from "lucide-react-native";
+import { AtSign, Eye, EyeOff, Globe, Info, Lock, Mail, Sparkles } from "lucide-react-native";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Platform, ToastAndroid } from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, ToastAndroid, View } from "react-native";
+import Animated, { FadeIn, FadeOut, LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { SatinButton } from "@/components/ui/satin-button";
+import { SatinIconButton } from "@/components/ui/satin-icon-button";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 import { generatePassword } from "@/lib/password";
 import { saveVaultRecord, updateVaultRecord, type VaultRecord } from "@/lib/vault";
 import { useSecurityActivityStore } from "@/stores/security-activity-store";
@@ -88,7 +75,6 @@ function VaultPasswordForm({ record, initialPassword }: VaultPasswordFormProps) 
   const emailRef = useRef(emailState.value);
   const usernameRef = useRef(usernameState.value);
   const passwordRef = useRef(passwordState.value);
-
   const passwordFieldRef = useRef<TextFieldRef>(null);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -163,25 +149,56 @@ function VaultPasswordForm({ record, initialPassword }: VaultPasswordFormProps) 
     }
   };
 
-  return (
-    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: colors.background }}>
-      <Host style={{ flex: 1 }} colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-        <Column
-          modifiers={[fillMaxSize(), verticalScroll(), imePadding(), padding(20, 12, 20, 32)]}
-          verticalArrangement={{ spacedBy: 18 }}
-        >
-          <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
-            {isEditing
-              ? "Update encrypted credentials in your vault."
-              : "Store encrypted credentials in your vault."}
-          </ComposeText>
+  const fieldColors = {
+    focusedContainerColor: isDark ? "#121215" : "#FFFFFF",
+    unfocusedContainerColor: isDark ? "#121215" : "#FFFFFF",
+    focusedBorderColor: isDark ? "rgba(255, 255, 255, 0.58)" : "#18181B",
+    unfocusedBorderColor: isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(18, 18, 20, 0.16)",
+    focusedTextColor: colors.onSurface,
+    unfocusedTextColor: colors.onSurface,
+    focusedLabelColor: colors.onBackground,
+    unfocusedLabelColor: colors.onSurfaceVariant,
+    focusedPlaceholderColor: colors.onSurfaceVariant,
+    unfocusedPlaceholderColor: colors.onSurfaceVariant,
+    cursorColor: colors.primary,
+  };
 
+  return (
+    <SafeAreaView edges={["bottom"]} style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Text
+          style={{
+            color: colors.onSurfaceVariant,
+            fontFamily: SANS_FONT.regular,
+            fontSize: 14,
+            lineHeight: 20,
+            paddingHorizontal: 2,
+          }}
+        >
+          {isEditing
+            ? "Update encrypted credentials in your vault."
+            : "Store encrypted credentials in your vault."}
+        </Text>
+
+        <Host
+          matchContents={{ vertical: true }}
+          style={{ width: "100%" }}
+          colorScheme={isDark ? "dark" : "light"}
+          seedColor={seedColor}
+        >
           <OutlinedTextField
             value={siteState}
             onValueChange={(text) => {
               siteRef.current = text;
+              if (errorMessage) setErrorMessage(null);
             }}
             singleLine
+            colors={fieldColors}
             keyboardOptions={{
               capitalization: "none",
               autoCorrectEnabled: false,
@@ -189,21 +206,34 @@ function VaultPasswordForm({ record, initialPassword }: VaultPasswordFormProps) 
             }}
             modifiers={[fillMaxWidth()]}
           >
+            <OutlinedTextField.LeadingIcon>
+              <RNHostView matchContents>
+                <Globe size={18} color={colors.onSurfaceVariant} strokeWidth={1.85} />
+              </RNHostView>
+            </OutlinedTextField.LeadingIcon>
             <OutlinedTextField.Label>
               <ComposeText>Site</ComposeText>
             </OutlinedTextField.Label>
-
             <OutlinedTextField.Placeholder>
               <ComposeText>github.com</ComposeText>
             </OutlinedTextField.Placeholder>
           </OutlinedTextField>
+        </Host>
 
+        <Host
+          matchContents={{ vertical: true }}
+          style={{ width: "100%" }}
+          colorScheme={isDark ? "dark" : "light"}
+          seedColor={seedColor}
+        >
           <OutlinedTextField
             value={emailState}
             onValueChange={(text) => {
               emailRef.current = text;
+              if (errorMessage) setErrorMessage(null);
             }}
             singleLine
+            colors={fieldColors}
             keyboardOptions={{
               keyboardType: "email",
               capitalization: "none",
@@ -212,21 +242,33 @@ function VaultPasswordForm({ record, initialPassword }: VaultPasswordFormProps) 
             }}
             modifiers={[fillMaxWidth()]}
           >
+            <OutlinedTextField.LeadingIcon>
+              <RNHostView matchContents>
+                <Mail size={18} color={colors.onSurfaceVariant} strokeWidth={1.85} />
+              </RNHostView>
+            </OutlinedTextField.LeadingIcon>
             <OutlinedTextField.Label>
               <ComposeText>Email</ComposeText>
             </OutlinedTextField.Label>
-
             <OutlinedTextField.Placeholder>
               <ComposeText>you@example.com</ComposeText>
             </OutlinedTextField.Placeholder>
           </OutlinedTextField>
+        </Host>
 
+        <Host
+          matchContents={{ vertical: true }}
+          style={{ width: "100%" }}
+          colorScheme={isDark ? "dark" : "light"}
+          seedColor={seedColor}
+        >
           <OutlinedTextField
             value={usernameState}
             onValueChange={(text) => {
               usernameRef.current = text;
             }}
             singleLine
+            colors={fieldColors}
             keyboardOptions={{
               capitalization: "none",
               autoCorrectEnabled: false,
@@ -234,113 +276,154 @@ function VaultPasswordForm({ record, initialPassword }: VaultPasswordFormProps) 
             }}
             modifiers={[fillMaxWidth()]}
           >
+            <OutlinedTextField.LeadingIcon>
+              <RNHostView matchContents>
+                <AtSign size={18} color={colors.onSurfaceVariant} strokeWidth={1.85} />
+              </RNHostView>
+            </OutlinedTextField.LeadingIcon>
             <OutlinedTextField.Label>
               <ComposeText>Username (optional)</ComposeText>
             </OutlinedTextField.Label>
-
             <OutlinedTextField.Placeholder>
               <ComposeText>@handle</ComposeText>
             </OutlinedTextField.Placeholder>
           </OutlinedTextField>
+        </Host>
 
-          <Row
-            modifiers={[fillMaxWidth()]}
-            horizontalArrangement={{ spacedBy: 8 }}
-            verticalAlignment="center"
-          >
-            <OutlinedTextField
-              ref={passwordFieldRef}
-              value={passwordState}
-              onValueChange={(text) => {
-                passwordRef.current = text;
-              }}
-              singleLine
-              visualTransformation={showPassword ? "none" : "password"}
-              keyboardOptions={{
-                keyboardType: "password",
-                capitalization: "none",
-                autoCorrectEnabled: false,
-                imeAction: "done",
-              }}
-              modifiers={[weight(1)]}
+        <View style={styles.passwordRow}>
+          <View style={styles.flex}>
+            <Host
+              matchContents={{ vertical: true }}
+              style={{ width: "100%" }}
+              colorScheme={isDark ? "dark" : "light"}
+              seedColor={seedColor}
             >
-              <OutlinedTextField.Label>
-                <ComposeText>Password</ComposeText>
-              </OutlinedTextField.Label>
-
-              <OutlinedTextField.TrailingIcon>
-                <IconButton
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  modifiers={[size(40, 40)]}
-                >
-                  <RNHostView matchContents>
-                    {showPassword ? (
-                      <EyeOff size={18} color={colors.onSurfaceVariant} />
-                    ) : (
-                      <Eye size={18} color={colors.onSurfaceVariant} />
-                    )}
-                  </RNHostView>
-                </IconButton>
-              </OutlinedTextField.TrailingIcon>
-            </OutlinedTextField>
-
-            <FilledTonalIconButton
-              onClick={handleGenerateStrongPassword}
-              colors={{
-                containerColor: colors.secondaryContainer,
-                contentColor: colors.onSecondaryContainer,
-              }}
-              modifiers={[padding(0, 7, 0, 0), size(52, 52), clip(Shapes.RoundedCorner(16))]}
-            >
-              <RNHostView matchContents>
-                <Sparkles size={20} color={colors.onSecondaryContainer} />
-              </RNHostView>
-            </FilledTonalIconButton>
-          </Row>
-
-          {errorMessage ? (
-            <ComposeText style={{ typography: "bodySmall" }} color={colors.error}>
-              {errorMessage}
-            </ComposeText>
-          ) : null}
-
-          <Button
-            modifiers={[fillMaxWidth(), padding(0, 6, 0, 0), clip(Shapes.RoundedCorner(16))]}
-            contentPadding={{ top: 15, bottom: 15, start: 20, end: 20 }}
-            enabled={!isSaving}
-            colors={{
-              containerColor: colors.primary,
-              contentColor: colors.onPrimary,
-            }}
-            onClick={() => void handleSave()}
-          >
-            <Box contentAlignment="center">
-              <ComposeText
-                modifiers={isSaving ? [alpha(0)] : []}
-                style={{ typography: "labelLarge" }}
+              <OutlinedTextField
+                ref={passwordFieldRef}
+                value={passwordState}
+                onValueChange={(text) => {
+                  passwordRef.current = text;
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                singleLine
+                colors={fieldColors}
+                visualTransformation={showPassword ? "none" : "password"}
+                keyboardOptions={{
+                  keyboardType: "password",
+                  capitalization: "none",
+                  autoCorrectEnabled: false,
+                  imeAction: "done",
+                }}
+                modifiers={[fillMaxWidth()]}
               >
-                {isEditing ? "Save changes" : "Save password"}
-              </ComposeText>
-              {isSaving ? (
-                <LoadingIndicator modifiers={[size(20, 20)]} color={colors.onPrimary} />
-              ) : null}
-            </Box>
-          </Button>
+                <OutlinedTextField.LeadingIcon>
+                  <RNHostView matchContents>
+                    <Lock size={18} color={colors.onSurfaceVariant} strokeWidth={1.85} />
+                  </RNHostView>
+                </OutlinedTextField.LeadingIcon>
+                <OutlinedTextField.Label>
+                  <ComposeText>Password</ComposeText>
+                </OutlinedTextField.Label>
+                <OutlinedTextField.TrailingIcon>
+                  <IconButton
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    modifiers={[size(40, 40)]}
+                  >
+                    <RNHostView matchContents>
+                      {showPassword ? (
+                        <EyeOff size={18} color={colors.onSurfaceVariant} strokeWidth={1.85} />
+                      ) : (
+                        <Eye size={18} color={colors.onSurfaceVariant} strokeWidth={1.85} />
+                      )}
+                    </RNHostView>
+                  </IconButton>
+                </OutlinedTextField.TrailingIcon>
+              </OutlinedTextField>
+            </Host>
+          </View>
 
-          <Column
-            modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
-            verticalArrangement={{ spacedBy: 8 }}
+          <View style={styles.sparklesOffset}>
+            <SatinIconButton
+              size={54}
+              borderRadius={16}
+              accessibilityLabel="Generate strong 32-character password"
+              onPress={handleGenerateStrongPassword}
+            >
+              <Sparkles size={20} color={colors.onSurface} strokeWidth={1.9} />
+            </SatinIconButton>
+          </View>
+        </View>
+
+        {errorMessage ? (
+          <Animated.Text
+            entering={FadeIn.duration(180)}
+            exiting={FadeOut.duration(140)}
+            style={{
+              color: colors.error,
+              fontFamily: SANS_FONT.medium,
+              fontSize: 13,
+              paddingHorizontal: 4,
+            }}
           >
-            <RNHostView matchContents>
-              <Info size={16} color={colors.onSurfaceVariant} />
-            </RNHostView>
+            {errorMessage}
+          </Animated.Text>
+        ) : null}
 
-            <ComposeText style={{ typography: "bodySmall" }} color={colors.onSurfaceVariant}>
+        <Animated.View layout={LinearTransition.duration(200)} style={styles.footerGroup}>
+          <SatinButton
+            label={isEditing ? "Save changes" : "Save password"}
+            isLoading={isSaving}
+            onPress={() => void handleSave()}
+          />
+
+          <View style={styles.footnote}>
+            <Info size={15} color={colors.onSurfaceVariant} strokeWidth={1.85} />
+            <Text
+              style={{
+                color: colors.onSurfaceVariant,
+                fontFamily: SANS_FONT.regular,
+                fontSize: 12,
+                lineHeight: 18,
+              }}
+            >
               Make sure that you&apos;re saving your current password for this site.
-            </ComposeText>
-          </Column>
-        </Column>
-      </Host>
+            </Text>
+          </View>
+        </Animated.View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 32,
+    gap: 16,
+  },
+  passwordRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  sparklesOffset: {
+    paddingTop: 6,
+  },
+  footerGroup: {
+    gap: 16,
+    marginTop: 6,
+  },
+  footnote: {
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingHorizontal: 4,
+  },
+});
