@@ -1,7 +1,11 @@
 import { supabase } from "@/lib/supabase";
-import { useAuthStore } from "@/stores/auth-store";
 
 let isHandlingUnauthorized = false;
+let unauthorizedHandler: (() => Promise<void>) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => Promise<void>) | null): void {
+  unauthorizedHandler = handler;
+}
 
 async function handleUnauthorizedResponse(response: Response): Promise<void> {
   if (response.status !== 401) return;
@@ -9,7 +13,7 @@ async function handleUnauthorizedResponse(response: Response): Promise<void> {
   if (!isHandlingUnauthorized) {
     isHandlingUnauthorized = true;
     try {
-      await useAuthStore.getState().signOut();
+      await unauthorizedHandler?.();
     } catch {
       // Ignore sign-out errors during forced session expiry
     } finally {

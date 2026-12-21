@@ -1,10 +1,10 @@
 import { Column, Host } from "@expo/ui/jetpack-compose";
 import { fillMaxWidth, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 
 interface SettingsSectionProps {
   title: string;
@@ -38,8 +38,17 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
   const { isDark, seedColor, colors } = useAppColors();
 
   return (
-    <View className="px-4">
-      <Text style={{ color: colors.onBackground }} className="mb-2.5 px-1 text-sm font-semibold">
+    <View style={styles.section}>
+      <Text
+        style={{
+          color: colors.onSurfaceVariant,
+          fontFamily: SANS_FONT.semiBold,
+          fontSize: 11,
+          letterSpacing: 1.4,
+          textTransform: "uppercase",
+          paddingHorizontal: 4,
+        }}
+      >
         {title}
       </Text>
 
@@ -49,10 +58,17 @@ export function SettingsSection({ title, children }: SettingsSectionProps) {
         colorScheme={isDark ? "dark" : "light"}
         seedColor={seedColor}
       >
-        <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 2 }}>
+        <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 3 }}>
           {children}
         </Column>
       </Host>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+});

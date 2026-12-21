@@ -1,16 +1,5 @@
-import {
-  Button,
-  FilledTonalIconButton,
-  Host,
-  RNHostView,
-  Row,
-  Shape,
-  Text as ComposeText,
-} from "@expo/ui/jetpack-compose";
-import { clip, fillMaxWidth, Shapes, size } from "@expo/ui/jetpack-compose/modifiers";
-import { Check, Copy, Plus, RefreshCw } from "lucide-react-native";
-import { useEffect } from "react";
-import { View } from "react-native";
+import { Check, Copy, Plus, RotateCw } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -18,9 +7,13 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { Text } from "@/components/ui/text";
+import { BeaconDot } from "@/components/ui/beacon-dot";
+import { SatinButton } from "@/components/ui/satin-button";
+import { SatinIconButton } from "@/components/ui/satin-icon-button";
+import { SatinProgressBar } from "@/components/ui/satin-progress-bar";
 import { useAppColors } from "@/hooks/use-app-colors";
-import { getStrengthColor } from "@/lib/password";
+import { MONO_FONT } from "@/lib/fonts";
+import { getStrengthLabel } from "@/lib/password";
 
 interface PasswordDisplayCardProps {
   password: string;
@@ -31,6 +24,25 @@ interface PasswordDisplayCardProps {
   onSave: () => void;
 }
 
+function getStrengthPillColors(score: number, isDark: boolean) {
+  if (score < 35) {
+    return {
+      bg: isDark ? "rgba(255, 107, 107, 0.16)" : "rgba(217, 45, 32, 0.12)",
+      fg: isDark ? "#FF6B6B" : "#D92D20",
+    };
+  }
+  if (score < 60) {
+    return {
+      bg: isDark ? "rgba(251, 191, 36, 0.16)" : "rgba(217, 119, 6, 0.13)",
+      fg: isDark ? "#FBBF24" : "#B45309",
+    };
+  }
+  return {
+    bg: isDark ? "rgba(52, 211, 153, 0.16)" : "rgba(5, 150, 105, 0.12)",
+    fg: isDark ? "#34D399" : "#059669",
+  };
+}
+
 export function PasswordDisplayCard({
   password,
   strengthScore,
@@ -39,7 +51,7 @@ export function PasswordDisplayCard({
   onCopy,
   onSave,
 }: PasswordDisplayCardProps) {
-  const { isDark, seedColor, colors } = useAppColors();
+  const { isDark, colors, satin } = useAppColors();
   const spin = useSharedValue(0);
 
   const spinStyle = useAnimatedStyle(() => ({
@@ -47,119 +59,128 @@ export function PasswordDisplayCard({
   }));
 
   const handleRegeneratePress = () => {
-    spin.value = withTiming(spin.value + 360, {
-      duration: 420,
-      easing: Easing.out(Easing.cubic),
-    });
+    spin.set(
+      withTiming(spin.value + 360, {
+        duration: 420,
+        easing: Easing.out(Easing.cubic),
+      }),
+    );
     onRegenerate();
   };
 
-  const strengthColor = getStrengthColor(strengthScore);
-  const targetWidth = Math.max(8, strengthScore);
-
-  const animatedWidth = useSharedValue(targetWidth);
-
-  useEffect(() => {
-    animatedWidth.value = withTiming(targetWidth, { duration: 220 });
-  }, [animatedWidth, targetWidth]);
-
-  const strengthBarStyle = useAnimatedStyle(() => ({
-    width: `${animatedWidth.value}%`,
-  }));
+  const pillColors = getStrengthPillColors(strengthScore, isDark);
+  const strengthLabel = getStrengthLabel(strengthScore);
+  const pulseDuration = Math.round(650 + (Math.max(0, Math.min(100, strengthScore)) / 100) * 1450);
 
   return (
     <View
-      style={{ backgroundColor: colors.surfaceContainer }}
-      className="mx-4 gap-4 rounded-[20px] p-5"
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.surfaceContainer,
+        },
+      ]}
     >
-      <Text
-        numberOfLines={1}
-        ellipsizeMode="tail"
-        style={{ color: colors.onSurface, fontFamily: "monospace" }}
-        className="w-full py-2 text-center text-lg font-medium"
-      >
-        {password}
-      </Text>
-
+      {/* Recessed password display well */}
       <View
-        style={{ backgroundColor: colors.surfaceContainerHigh }}
-        className="h-1.5 w-full overflow-hidden rounded-full"
+        style={[
+          styles.passwordWell,
+          {
+            backgroundColor: colors.surfaceContainerLow,
+            borderColor: isDark ? "rgba(255, 255, 255, 0.06)" : "rgba(18, 18, 20, 0.06)",
+          },
+        ]}
       >
-        <Animated.View
-          style={[{ backgroundColor: strengthColor }, strengthBarStyle]}
-          className="h-full rounded-full"
-        />
+        <Text
+          numberOfLines={1}
+          ellipsizeMode="tail"
+          style={{
+            width: "100%",
+            color: colors.onSurface,
+            fontFamily: MONO_FONT.medium,
+            fontSize: 19,
+            lineHeight: 26,
+            letterSpacing: 0.6,
+            textAlign: password.length > 20 ? "left" : "center",
+          }}
+        >
+          {password}
+        </Text>
       </View>
 
-      <View className="flex-row items-center gap-2.5">
-        <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-          <FilledTonalIconButton
-            modifiers={[size(48, 48), clip(Shapes.RoundedCorner(16))]}
-            colors={{
-              containerColor: colors.secondaryContainer,
-              contentColor: colors.onSecondaryContainer,
-            }}
-            onClick={handleRegeneratePress}
-          >
-            <RNHostView matchContents>
-              <Animated.View style={spinStyle}>
-                <RefreshCw size={20} color={colors.onSecondaryContainer} />
-              </Animated.View>
-            </RNHostView>
-          </FilledTonalIconButton>
-        </Host>
+      {/* Metallic satin strength bar + radar pulse strength dot */}
+      <View style={styles.strengthRow}>
+        <View style={styles.barFlex}>
+          <SatinProgressBar progress={strengthScore} height={22} padding={3} />
+        </View>
+        <View accessibilityLabel={`Password strength: ${strengthLabel}`}>
+          <BeaconDot color={pillColors.fg} size={10} duration={pulseDuration} />
+        </View>
+      </View>
 
-        <View className="flex-1">
-          <Host
-            matchContents={{ vertical: true }}
-            style={{ width: "100%" }}
-            colorScheme={isDark ? "dark" : "light"}
-            seedColor={seedColor}
-          >
-            <Button
-              modifiers={[fillMaxWidth()]}
-              shape={Shape.RoundedCorner({
-                cornerRadii: { topStart: 16, topEnd: 16, bottomStart: 16, bottomEnd: 16 },
-              })}
-              contentPadding={{ top: 13, bottom: 13, start: 20, end: 20 }}
-              colors={{
-                containerColor: colors.primary,
-                contentColor: colors.onPrimary,
-              }}
-              onClick={onCopy}
-            >
-              <Row horizontalArrangement={{ spacedBy: 8 }} verticalAlignment="center">
-                <RNHostView matchContents>
-                  {copied ? (
-                    <Check size={18} color={colors.onPrimary} />
-                  ) : (
-                    <Copy size={18} color={colors.onPrimary} />
-                  )}
-                </RNHostView>
+      {/* Action row */}
+      <View style={styles.actionsRow}>
+        <SatinIconButton onPress={handleRegeneratePress} accessibilityLabel="Regenerate password">
+          <Animated.View style={spinStyle}>
+            <RotateCw size={20} color={colors.onSurface} strokeWidth={1.9} />
+          </Animated.View>
+        </SatinIconButton>
 
-                <ComposeText style={{ typography: "labelLarge" }}>
-                  {copied ? "Copied!" : "Copy password"}
-                </ComposeText>
-              </Row>
-            </Button>
-          </Host>
+        <View style={styles.copyFlex}>
+          <SatinButton
+            label={copied ? "Copied!" : "Copy password"}
+            height={48}
+            onPress={onCopy}
+            leading={
+              copied ? (
+                <Check size={17} color={satin.buttonText} strokeWidth={2.2} />
+              ) : (
+                <Copy size={17} color={satin.buttonText} strokeWidth={2} />
+              )
+            }
+          />
         </View>
 
-        <Host matchContents colorScheme={isDark ? "dark" : "light"} seedColor={seedColor}>
-          <FilledTonalIconButton
-            modifiers={[size(48, 48), clip(Shapes.RoundedCorner(16))]}
-            colors={{
-              containerColor: colors.secondaryContainer,
-              contentColor: colors.onSecondaryContainer,
-            }}
-            onClick={onSave}
-          >
-            <RNHostView matchContents>
-              <Plus size={20} color={colors.onSecondaryContainer} />
-            </RNHostView>
-          </FilledTonalIconButton>
-        </Host>
+        <SatinIconButton onPress={onSave} accessibilityLabel="Save password to vault">
+          <Plus size={22} color={colors.onSurface} strokeWidth={2} />
+        </SatinIconButton>
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    marginHorizontal: 16,
+    borderRadius: 24,
+    padding: 18,
+    gap: 16,
+  },
+  passwordWell: {
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  strengthRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 2,
+  },
+  barFlex: {
+    flex: 1,
+  },
+  actionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingTop: 2,
+  },
+  copyFlex: {
+    flex: 1,
+  },
+});

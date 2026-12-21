@@ -8,12 +8,16 @@ import {
   Row,
 } from "@expo/ui/jetpack-compose";
 import {
+  animateContentSize,
+  background,
   clickable,
   clip,
   fillMaxWidth,
   height,
   padding,
+  Shapes,
   size,
+  width,
 } from "@expo/ui/jetpack-compose/modifiers";
 import { MoreVertical, Pencil, Pin, PinOff, Trash2 } from "lucide-react-native";
 import { useState } from "react";
@@ -28,6 +32,7 @@ interface VaultRecordRowProps {
   index: number;
   total: number;
   headline?: string;
+  containerColor?: string;
   isMenuOpen: boolean;
   onOpenMenu: () => void;
   onDismissMenu: () => void;
@@ -42,6 +47,7 @@ export function VaultRecordRow({
   index,
   total,
   headline,
+  containerColor,
   isMenuOpen,
   onOpenMenu,
   onDismissMenu,
@@ -51,14 +57,16 @@ export function VaultRecordRow({
   onDelete,
 }: VaultRecordRowProps) {
   const { colors } = useAppColors();
+  const subtitle = record.email || record.username;
 
   return (
     <ListItem
-      colors={{ containerColor: colors.surfaceContainer }}
+      colors={{ containerColor: containerColor ?? colors.surfaceContainer }}
       modifiers={[
         fillMaxWidth(),
-        height(68),
+        height(subtitle ? 72 : 64),
         clip(getGroupedItemShape(index, total)),
+        animateContentSize(),
         clickable(onPress),
       ]}
     >
@@ -70,15 +78,29 @@ export function VaultRecordRow({
 
       <ListItem.HeadlineContent>
         <Row horizontalArrangement={{ spacedBy: 6 }} verticalAlignment="center">
-          <ComposeText style={{ typography: "titleMedium" }}>{headline ?? record.site}</ComposeText>
+          <ComposeText style={{ typography: "titleMedium" }} maxLines={1}>
+            {headline ?? record.site}
+          </ComposeText>
 
           {record.isPinned ? (
             <RNHostView matchContents>
-              <Pin size={14} color={colors.primary} />
+              <Pin size={13} color={colors.primary} strokeWidth={2.2} />
             </RNHostView>
           ) : null}
         </Row>
       </ListItem.HeadlineContent>
+
+      {subtitle ? (
+        <ListItem.SupportingContent>
+          <ComposeText
+            color={colors.onSurfaceVariant}
+            style={{ typography: "bodySmall" }}
+            maxLines={1}
+          >
+            {subtitle}
+          </ComposeText>
+        </ListItem.SupportingContent>
+      ) : null}
 
       <ListItem.TrailingContent>
         <DropdownMenu
@@ -97,6 +119,7 @@ export function VaultRecordRow({
 
           <DropdownMenu.Items>
             <DropdownMenuItem
+              modifiers={[width(180)]}
               onClick={() => {
                 onDismissMenu();
                 onTogglePin();
@@ -117,6 +140,7 @@ export function VaultRecordRow({
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              modifiers={[width(180)]}
               onClick={() => {
                 onDismissMenu();
                 onEdit();
@@ -133,6 +157,7 @@ export function VaultRecordRow({
             </DropdownMenuItem>
 
             <DropdownMenuItem
+              modifiers={[width(180)]}
               elementColors={{
                 textColor: colors.error,
                 leadingIconColor: colors.error,
@@ -190,7 +215,7 @@ export function VaultRecordList({
         <>
           <ComposeText
             color={colors.onSurfaceVariant}
-            style={{ typography: "labelSmall" }}
+            style={{ typography: "labelSmall", fontWeight: "bold", letterSpacing: 1.4 }}
             modifiers={[padding(4, 2, 4, 6)]}
           >
             PINNED
@@ -217,7 +242,7 @@ export function VaultRecordList({
       {pinned.length > 0 && siteGroups.length > 0 ? (
         <ComposeText
           color={colors.onSurfaceVariant}
-          style={{ typography: "labelSmall" }}
+          style={{ typography: "labelSmall", fontWeight: "bold", letterSpacing: 1.4 }}
           modifiers={[padding(4, 14, 4, 6)]}
         >
           ACCOUNTS
@@ -250,8 +275,9 @@ export function VaultRecordList({
             colors={{ containerColor: colors.surfaceContainer }}
             modifiers={[
               fillMaxWidth(),
-              height(68),
+              height(72),
               clip(getGroupedItemShape(index, siteGroups.length)),
+              animateContentSize(),
               clickable(() => onPressSiteGroup(group)),
             ]}
           >
@@ -262,13 +288,24 @@ export function VaultRecordList({
             </ListItem.LeadingContent>
 
             <ListItem.HeadlineContent>
-              <ComposeText style={{ typography: "titleMedium" }}>{group.site}</ComposeText>
+              <ComposeText style={{ typography: "titleMedium" }} maxLines={1}>
+                {group.site}
+              </ComposeText>
             </ListItem.HeadlineContent>
 
             <ListItem.TrailingContent>
-              <ComposeText color={colors.onSurfaceVariant} style={{ typography: "bodySmall" }}>
-                {`${group.records.length} accounts`}
-              </ComposeText>
+              <Row
+                modifiers={[
+                  clip(Shapes.Circle),
+                  background(colors.surfaceContainerHigh),
+                  padding(10, 4, 10, 4),
+                ]}
+                verticalAlignment="center"
+              >
+                <ComposeText color={colors.onSurfaceVariant} style={{ typography: "labelSmall" }}>
+                  {`${group.records.length} accounts`}
+                </ComposeText>
+              </Row>
             </ListItem.TrailingContent>
           </ListItem>
         );

@@ -11,21 +11,25 @@ import Animated, {
 interface BeaconDotProps {
   color: string;
   size?: number;
+  duration?: number;
 }
 
-export function BeaconDot({ color, size = 6 }: BeaconDotProps) {
+export function BeaconDot({ color, size = 6, duration = 1600 }: BeaconDotProps) {
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.value = withRepeat(
-      withTiming(1, {
-        duration: 1600,
-        easing: Easing.out(Easing.ease),
-      }),
-      -1,
-      false,
+    progress.set(0);
+    progress.set(
+      withRepeat(
+        withTiming(1, {
+          duration,
+          easing: Easing.out(Easing.ease),
+        }),
+        -1,
+        false,
+      ),
     );
-  }, [progress]);
+  }, [duration, progress]);
 
   const pulseStyle = useAnimatedStyle(() => {
     const scale = 1 + progress.value * 1.6;

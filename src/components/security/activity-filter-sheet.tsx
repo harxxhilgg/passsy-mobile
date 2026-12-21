@@ -15,6 +15,7 @@ import {
   padding,
   Shapes,
 } from "@expo/ui/jetpack-compose/modifiers";
+import { LinearGradient } from "expo-linear-gradient";
 import { Check, ListFilter } from "lucide-react-native";
 import { View } from "react-native";
 
@@ -46,7 +47,7 @@ export function ActivityFilterSheet({
   onSelectFilter,
   onDismiss,
 }: ActivityFilterSheetProps) {
-  const { isDark, seedColor, colors } = useAppColors();
+  const { isDark, seedColor, colors, satin } = useAppColors();
 
   if (!visible) {
     return null;
@@ -65,18 +66,20 @@ export function ActivityFilterSheet({
             verticalArrangement={{ spacedBy: 14 }}
           >
             <Row
-              modifiers={[fillMaxWidth(), padding(4, 0, 4, 8)]}
+              modifiers={[fillMaxWidth(), padding(4, 0, 4, 6)]}
               horizontalArrangement={{ spacedBy: 10 }}
               verticalAlignment="center"
             >
               <RNHostView matchContents>
-                <ListFilter size={18} color={colors.onSurfaceVariant} />
+                <ListFilter size={19} color={colors.onSurface} />
               </RNHostView>
 
-              <ComposeText style={{ typography: "titleMedium" }}>Filters</ComposeText>
+              <ComposeText style={{ typography: "titleLarge", fontWeight: "bold" }}>
+                Filters
+              </ComposeText>
             </Row>
 
-            <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 2 }}>
+            <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 3 }}>
               {FILTER_OPTIONS.map((option, index) => {
                 const isSelected = selectedFilter === option.key;
                 return (
@@ -94,16 +97,35 @@ export function ActivityFilterSheet({
                   >
                     <ListItem.LeadingContent>
                       <RNHostView matchContents>
-                        <View
-                          style={{
-                            width: 18,
-                            height: 18,
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          {isSelected ? <Check size={16} color={colors.primary} /> : null}
-                        </View>
+                        {isSelected ? (
+                          <LinearGradient
+                            colors={[satin.buttonGradient[0], satin.buttonGradient[1]]}
+                            start={{ x: 0.5, y: 0 }}
+                            end={{ x: 0.5, y: 1 }}
+                            style={{
+                              width: 42,
+                              height: 42,
+                              borderRadius: 21,
+                              borderWidth: 1,
+                              borderColor: satin.buttonRim,
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <Check size={18} color={satin.buttonText} strokeWidth={2.5} />
+                          </LinearGradient>
+                        ) : (
+                          <View
+                            style={{
+                              width: 42,
+                              height: 42,
+                              borderRadius: 21,
+                              borderWidth: 1,
+                              borderColor: satin.hairline,
+                              backgroundColor: colors.surfaceContainer,
+                            }}
+                          />
+                        )}
                       </RNHostView>
                     </ListItem.LeadingContent>
 

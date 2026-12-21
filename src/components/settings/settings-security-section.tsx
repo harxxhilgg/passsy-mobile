@@ -1,9 +1,7 @@
-import { Text as ComposeText, ListItem, RNHostView, Switch } from "@expo/ui/jetpack-compose";
-import { clickable, clip, fillMaxWidth, padding } from "@expo/ui/jetpack-compose/modifiers";
 import { Lock } from "lucide-react-native";
-import { Platform } from "react-native";
 
-import { getGroupedItemShape, SettingsSection } from "@/components/ui/settings-section";
+import { SatinListRow, SatinListSection } from "@/components/ui/satin-list-row";
+import { SatinSwitch } from "@/components/ui/satin-switch";
 import { useAppColors } from "@/hooks/use-app-colors";
 
 interface SettingsSecuritySectionProps {
@@ -18,52 +16,35 @@ export function SettingsSecuritySection({
   onToggleAppLock,
 }: SettingsSecuritySectionProps) {
   const { colors } = useAppColors();
-  const isSupported = Platform.OS !== "web";
-  const isEnabled = isSupported && !isAuthenticating;
+  const isEnabled = !isAuthenticating;
 
   return (
-    <SettingsSection title="Security">
-      <ListItem
-        colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[
-          fillMaxWidth(),
-          clip(getGroupedItemShape(0, 1)),
-          padding(0, 4, 0, 4),
-          clickable(() => {
-            if (isEnabled) {
-              onToggleAppLock(!appLockEnabled);
-            }
-          }),
-        ]}
-      >
-        <ListItem.LeadingContent>
-          <RNHostView matchContents>
-            <Lock size={20} color={colors.onSurfaceVariant} />
-          </RNHostView>
-        </ListItem.LeadingContent>
-
-        <ListItem.HeadlineContent>
-          <ComposeText>App lock</ComposeText>
-        </ListItem.HeadlineContent>
-
-        <ListItem.SupportingContent>
-          <ComposeText>
-            {isSupported ? "Use phone screen lock" : "Not supported on web"}
-          </ComposeText>
-        </ListItem.SupportingContent>
-
-        <ListItem.TrailingContent>
-          <Switch
-            value={appLockEnabled && isSupported}
-            enabled={isEnabled}
-            onCheckedChange={(checked) => {
+    <SatinListSection title="Security">
+      <SatinListRow
+        title="App lock"
+        subtitle="Use phone screen lock"
+        index={0}
+        count={1}
+        disabled={!isEnabled}
+        onPress={() => {
+          if (isEnabled) {
+            onToggleAppLock(!appLockEnabled);
+          }
+        }}
+        icon={<Lock size={20} color={colors.onSurfaceVariant} strokeWidth={2} />}
+        trailing={
+          <SatinSwitch
+            value={appLockEnabled}
+            disabled={!isEnabled}
+            onValueChange={(checked) => {
               if (isEnabled) {
                 onToggleAppLock(checked);
               }
             }}
+            accessibilityLabel="Enable app lock"
           />
-        </ListItem.TrailingContent>
-      </ListItem>
-    </SettingsSection>
+        }
+      />
+    </SatinListSection>
   );
 }

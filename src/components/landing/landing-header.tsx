@@ -1,52 +1,113 @@
-import { View } from "react-native";
-import Svg, { Path, Rect } from "react-native-svg";
+import { StyleSheet, Text, View } from "react-native";
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 
-import { Text } from "@/components/ui/text";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { MONO_FONT, SANS_FONT } from "@/lib/fonts";
 
 export function LandingHeader() {
-  const { isDark, colors } = useAppColors();
-  const accentColor = isDark ? "#22d3ee" : "#0e7490";
+  const { colors, satin } = useAppColors();
 
   return (
-    <View className="h-8 flex-row items-center justify-between">
-      <View className="flex-row items-center gap-2.5">
+    <View style={styles.header}>
+      <View style={styles.brand}>
         <View
-          style={{ backgroundColor: "#5a7684" }}
-          className="h-7 w-7 items-center justify-center rounded-lg"
+          style={[
+            styles.logoBox,
+            {
+              backgroundColor: colors.surfaceContainer,
+              borderColor: satin.hairline,
+            },
+          ]}
         >
           <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+            <Defs>
+              <LinearGradient
+                id="landingLogoGrad"
+                x1="12"
+                y1="2"
+                x2="12"
+                y2="22"
+                gradientUnits="userSpaceOnUse"
+              >
+                <Stop offset="0%" stopColor={satin.logoGradient[0]} />
+                <Stop offset="100%" stopColor={satin.logoGradient[1]} />
+              </LinearGradient>
+            </Defs>
             <Path
-              d="M8 10V7.5a4 4 0 0 1 8 0V10"
-              stroke="#e2e8f0"
+              d="M7.5 10V7.5C7.5 5.01472 9.51472 3 12 3C14.4853 3 16.5 5.01472 16.5 7.5V10"
+              stroke="url(#landingLogoGrad)"
               strokeWidth={2}
               strokeLinecap="round"
             />
-            <Rect x={5} y={10} width={14} height={10} rx={2.5} fill="#facc15" />
-            <Rect x={3} y={13} width={18} height={5} rx={1.5} fill="#06b6d4" />
-            <Path
-              d="M6.5 15.5h5M14.5 15.5h3"
-              stroke="#0f172a"
-              strokeWidth={1.5}
-              strokeLinecap="round"
-            />
+            <Rect x={4.5} y={10} width={15} height={11} rx={3.5} fill="url(#landingLogoGrad)" />
+            <Rect x={8.5} y={14.5} width={7} height={2} rx={1} fill={satin.logoCutout} />
           </Svg>
         </View>
 
-        <Text style={{ color: colors.onBackground }} className="text-base font-medium leading-none">
+        <Text
+          style={{
+            color: colors.onBackground,
+            fontFamily: SANS_FONT.semiBold,
+            fontSize: 18,
+            letterSpacing: -0.3,
+          }}
+        >
           Passsy
         </Text>
       </View>
 
-      <Text
-        style={{ color: colors.onSurfaceVariant }}
-        className="font-mono text-xs font-medium tracking-wide"
+      <View
+        style={[
+          styles.badge,
+          {
+            backgroundColor: satin.headerBadgeBg,
+            borderColor: satin.headerBadgeBorder,
+          },
+        ]}
       >
-        ****
-        <Text style={{ color: accentColor }} className="font-mono text-xs font-medium">
-          _
+        <Text
+          style={{
+            color: colors.onSurfaceVariant,
+            fontFamily: MONO_FONT.medium,
+            fontSize: 12,
+            letterSpacing: 2.2,
+          }}
+        >
+          ****_
         </Text>
-      </Text>
+      </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  logoBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  badge: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+});

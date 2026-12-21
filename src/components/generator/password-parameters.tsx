@@ -1,17 +1,26 @@
 import {
+  Column,
   Text as ComposeText,
+  Host,
   ListItem,
   RNHostView,
   Row,
   Slider,
-  Switch,
 } from "@expo/ui/jetpack-compose";
-import { clickable, clip, fillMaxWidth, padding } from "@expo/ui/jetpack-compose/modifiers";
-import { View } from "react-native";
+import {
+  background,
+  clickable,
+  clip,
+  fillMaxWidth,
+  padding,
+  Shapes,
+} from "@expo/ui/jetpack-compose/modifiers";
+import { StyleSheet, Text, View } from "react-native";
 
-import { getGroupedItemShape, SettingsSection } from "@/components/ui/settings-section";
-import { Text } from "@/components/ui/text";
+import { SatinSwitch } from "@/components/ui/satin-switch";
+import { getGroupedItemShape } from "@/components/ui/settings-section";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { SANS_FONT } from "@/lib/fonts";
 import { MAX_LENGTH, MIN_LENGTH } from "@/lib/password";
 
 interface PasswordParametersProps {
@@ -31,112 +40,175 @@ export function PasswordParameters({
   onToggleNumbers,
   onToggleSymbols,
 }: PasswordParametersProps) {
-  const { colors } = useAppColors();
+  const { isDark, seedColor, colors } = useAppColors();
 
   return (
-    <SettingsSection title="Parameters">
-      <ListItem
-        colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[fillMaxWidth(), clip(getGroupedItemShape(0, 3)), padding(0, 2, 0, 2)]}
+    <View style={styles.section}>
+      <Text
+        style={{
+          color: colors.onSurfaceVariant,
+          fontFamily: SANS_FONT.semiBold,
+          fontSize: 11,
+          letterSpacing: 1.4,
+          textTransform: "uppercase",
+          paddingHorizontal: 4,
+        }}
       >
-        <ListItem.HeadlineContent>
-          <Row
-            modifiers={[fillMaxWidth()]}
-            horizontalArrangement="spaceBetween"
-            verticalAlignment="center"
-          >
-            <ComposeText style={{ fontWeight: "600" }}>Length</ComposeText>
+        Parameters
+      </Text>
 
-            <RNHostView matchContents>
-              <View
-                style={{ backgroundColor: colors.surfaceContainerHigh }}
-                className="min-w-[40px] items-center rounded-lg px-2.5 py-1"
+      <Host
+        matchContents={{ vertical: true }}
+        style={{ width: "100%" }}
+        colorScheme={isDark ? "dark" : "light"}
+        seedColor={seedColor}
+      >
+        <Column modifiers={[fillMaxWidth()]} verticalArrangement={{ spacedBy: 3 }}>
+          {/* Row 1: Length Slider (native M3 vertical-bar thumb) */}
+          <ListItem
+            colors={{ containerColor: colors.surfaceContainer }}
+            modifiers={[fillMaxWidth(), clip(getGroupedItemShape(0, 3))]}
+          >
+            <ListItem.HeadlineContent>
+              <Row
+                modifiers={[fillMaxWidth()]}
+                horizontalArrangement="spaceBetween"
+                verticalAlignment="center"
               >
-                <Text
-                  style={{ color: colors.onSurface, fontFamily: "monospace" }}
-                  className="text-xs font-semibold"
+                <ComposeText
+                  color={colors.onSurface}
+                  style={{ typography: "titleMedium", fontWeight: "600" }}
                 >
-                  {length}
-                </Text>
-              </View>
-            </RNHostView>
-          </Row>
-        </ListItem.HeadlineContent>
+                  Length
+                </ComposeText>
 
-        <ListItem.SupportingContent>
-          <Slider
-            value={length}
-            min={MIN_LENGTH}
-            max={MAX_LENGTH}
-            modifiers={[fillMaxWidth()]}
-            colors={{
-              thumbColor: colors.primary,
-              activeTrackColor: colors.primary,
-              inactiveTrackColor: colors.surfaceContainerHigh,
-            }}
-            onValueChange={(value) => {
-              const rounded = Math.round(value);
-              if (rounded !== length) {
-                onChangeLength(rounded);
-              }
-            }}
-          />
-        </ListItem.SupportingContent>
-      </ListItem>
+                <Row
+                  modifiers={[
+                    clip(Shapes.Circle),
+                    background(colors.surfaceContainerHigh),
+                    padding(12, 3, 12, 3),
+                  ]}
+                  verticalAlignment="center"
+                >
+                  <ComposeText
+                    color={colors.onSurface}
+                    style={{
+                      typography: "labelMedium",
+                      fontFamily: "monospace",
+                      fontWeight: "bold",
+                    }}
+                  >
+                    {String(length)}
+                  </ComposeText>
+                </Row>
+              </Row>
+            </ListItem.HeadlineContent>
 
-      <ListItem
-        colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[
-          fillMaxWidth(),
-          clip(getGroupedItemShape(1, 3)),
-          padding(0, 2, 0, 2),
-          clickable(() => onToggleNumbers(!withNumbers)),
-        ]}
-      >
-        <ListItem.HeadlineContent>
-          <ComposeText style={{ fontWeight: "600" }}>Numbers</ComposeText>
-        </ListItem.HeadlineContent>
+            <ListItem.SupportingContent>
+              <Slider
+                value={length}
+                min={MIN_LENGTH}
+                max={MAX_LENGTH}
+                modifiers={[fillMaxWidth()]}
+                colors={{
+                  thumbColor: colors.primary,
+                  activeTrackColor: colors.primary,
+                  inactiveTrackColor: isDark ? "#0B0B0E" : "#DFDFE6",
+                }}
+                onValueChange={(value) => {
+                  const rounded = Math.round(value);
+                  if (rounded !== length) {
+                    onChangeLength(rounded);
+                  }
+                }}
+              />
+            </ListItem.SupportingContent>
+          </ListItem>
 
-        <ListItem.SupportingContent>
-          <ComposeText
-            color={colors.onSurfaceVariant}
-            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
+          {/* Row 2: Numbers (native Compose ListItem + ripple) */}
+          <ListItem
+            colors={{ containerColor: colors.surfaceContainer }}
+            modifiers={[
+              fillMaxWidth(),
+              clip(getGroupedItemShape(1, 3)),
+              clickable(() => onToggleNumbers(!withNumbers)),
+            ]}
           >
-            0-9
-          </ComposeText>
-        </ListItem.SupportingContent>
+            <ListItem.HeadlineContent>
+              <ComposeText
+                color={colors.onSurface}
+                style={{ typography: "titleMedium", fontWeight: "600" }}
+              >
+                Numbers
+              </ComposeText>
+            </ListItem.HeadlineContent>
 
-        <ListItem.TrailingContent>
-          <Switch value={withNumbers} onCheckedChange={onToggleNumbers} />
-        </ListItem.TrailingContent>
-      </ListItem>
+            <ListItem.SupportingContent>
+              <ComposeText
+                color={colors.onSurfaceVariant}
+                style={{ typography: "bodySmall", fontFamily: "monospace", letterSpacing: 1.5 }}
+              >
+                0-9
+              </ComposeText>
+            </ListItem.SupportingContent>
 
-      <ListItem
-        colors={{ containerColor: colors.surfaceContainer }}
-        modifiers={[
-          fillMaxWidth(),
-          clip(getGroupedItemShape(2, 3)),
-          padding(0, 2, 0, 2),
-          clickable(() => onToggleSymbols(!withSymbols)),
-        ]}
-      >
-        <ListItem.HeadlineContent>
-          <ComposeText style={{ fontWeight: "600" }}>Symbols</ComposeText>
-        </ListItem.HeadlineContent>
+            <ListItem.TrailingContent>
+              <RNHostView matchContents>
+                <SatinSwitch
+                  value={withNumbers}
+                  onValueChange={onToggleNumbers}
+                  accessibilityLabel="Include numbers"
+                />
+              </RNHostView>
+            </ListItem.TrailingContent>
+          </ListItem>
 
-        <ListItem.SupportingContent>
-          <ComposeText
-            color={colors.onSurfaceVariant}
-            style={{ typography: "bodySmall", letterSpacing: 1.5 }}
+          {/* Row 3: Symbols (native Compose ListItem + ripple) */}
+          <ListItem
+            colors={{ containerColor: colors.surfaceContainer }}
+            modifiers={[
+              fillMaxWidth(),
+              clip(getGroupedItemShape(2, 3)),
+              clickable(() => onToggleSymbols(!withSymbols)),
+            ]}
           >
-            !@#$%^&amp;*
-          </ComposeText>
-        </ListItem.SupportingContent>
+            <ListItem.HeadlineContent>
+              <ComposeText
+                color={colors.onSurface}
+                style={{ typography: "titleMedium", fontWeight: "600" }}
+              >
+                Symbols
+              </ComposeText>
+            </ListItem.HeadlineContent>
 
-        <ListItem.TrailingContent>
-          <Switch value={withSymbols} onCheckedChange={onToggleSymbols} />
-        </ListItem.TrailingContent>
-      </ListItem>
-    </SettingsSection>
+            <ListItem.SupportingContent>
+              <ComposeText
+                color={colors.onSurfaceVariant}
+                style={{ typography: "bodySmall", fontFamily: "monospace", letterSpacing: 1.5 }}
+              >
+                !@#$%^&*
+              </ComposeText>
+            </ListItem.SupportingContent>
+
+            <ListItem.TrailingContent>
+              <RNHostView matchContents>
+                <SatinSwitch
+                  value={withSymbols}
+                  onValueChange={onToggleSymbols}
+                  accessibilityLabel="Include symbols"
+                />
+              </RNHostView>
+            </ListItem.TrailingContent>
+          </ListItem>
+        </Column>
+      </Host>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+});

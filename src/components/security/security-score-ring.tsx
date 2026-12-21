@@ -1,31 +1,14 @@
-import { useWindowDimensions, View } from "react-native";
-import Svg, { Circle } from "react-native-svg";
+import { StyleSheet, Text, View } from "react-native";
 
 import { BeaconDot } from "@/components/ui/beacon-dot";
-import { Text } from "@/components/ui/text";
+import { GradientText } from "@/components/ui/gradient-text";
+import { SatinProgressBar } from "@/components/ui/satin-progress-bar";
 import { useAppColors } from "@/hooks/use-app-colors";
+import { DISPLAY_FONT, SANS_FONT } from "@/lib/fonts";
 
 interface SecurityScoreRingProps {
   score: number;
   securedCount: number;
-}
-
-const SIZE = 78;
-const STROKE_WIDTH = 6;
-const RADIUS = (SIZE - STROKE_WIDTH) / 2 - 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-function getScoreRingColor(score: number, isDark: boolean, fallbackMuted: string): string {
-  if (score === 0) {
-    return fallbackMuted;
-  }
-  if (score >= 70) {
-    return isDark ? "#4ADE80" : "#16A34A";
-  }
-  if (score >= 45) {
-    return isDark ? "#FACC15" : "#CA8A04";
-  }
-  return isDark ? "#F2B8B5" : "#B3261E";
 }
 
 function getHealthHeadline(score: number, securedCount: number): string {
@@ -42,38 +25,43 @@ function getHealthHeadline(score: number, securedCount: number): string {
 }
 
 export function SecurityScoreRing({ score, securedCount }: SecurityScoreRingProps) {
-  const { isDark, colors } = useAppColors();
-  const { width: screenWidth } = useWindowDimensions();
-  const cardWidth = Math.max(0, screenWidth - 32);
+  const { colors, satin } = useAppColors();
 
   const clampedScore = Math.max(0, Math.min(100, Math.round(score)));
-  const strokeDashoffset = CIRCUMFERENCE * (1 - clampedScore / 100);
-  const ringColor = getScoreRingColor(clampedScore, isDark, colors.onSurfaceVariant);
-  const trackColor = isDark ? "#26292B" : "#D4DDD8";
   const headline = getHealthHeadline(clampedScore, securedCount);
 
   return (
-    <View style={{ width: cardWidth }} className="gap-2.5">
-      <View className="flex-row items-center justify-between px-0.5">
+    <View style={styles.wrap}>
+      <View style={styles.headerRow}>
         <Text
-          style={{ color: colors.onSurfaceVariant, letterSpacing: 1.5 }}
-          className="text-[11px] font-semibold uppercase"
+          style={{
+            color: colors.onSurfaceVariant,
+            fontFamily: SANS_FONT.semiBold,
+            fontSize: 11,
+            letterSpacing: 1.4,
+            textTransform: "uppercase",
+          }}
         >
           Vault Health
         </Text>
 
         <View
-          style={{
-            backgroundColor: colors.surfaceContainer,
-            borderColor: colors.outlineVariant,
-            borderWidth: 1,
-          }}
-          className="flex-row items-center gap-1 rounded-full px-3 py-1"
+          style={[
+            styles.statusPill,
+            {
+              backgroundColor: colors.surfaceContainer,
+              borderColor: satin.hairline,
+            },
+          ]}
         >
           <BeaconDot color={colors.primary} size={6} />
           <Text
-            style={{ color: colors.onSurface, fontVariant: ["tabular-nums"] }}
-            className="text-xs font-medium"
+            style={{
+              color: colors.onSurface,
+              fontFamily: SANS_FONT.medium,
+              fontSize: 11.5,
+              fontVariant: ["tabular-nums"],
+            }}
           >
             {`${securedCount} secured`}
           </Text>
@@ -81,56 +69,92 @@ export function SecurityScoreRing({ score, securedCount }: SecurityScoreRingProp
       </View>
 
       <View
-        style={{ backgroundColor: colors.surfaceContainer }}
-        className="flex-row items-center gap-4 rounded-[20px] p-4"
+        style={[
+          styles.heroCard,
+          {
+            backgroundColor: colors.surfaceContainer,
+          },
+        ]}
       >
-        <View
-          style={{ width: SIZE, height: SIZE }}
-          className="relative items-center justify-center"
-        >
-          <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
-            <Circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS}
-              stroke={trackColor}
-              strokeWidth={STROKE_WIDTH}
-              fill="none"
-            />
-            <Circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS}
-              stroke={ringColor}
-              strokeWidth={STROKE_WIDTH}
-              strokeLinecap="round"
-              strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-              strokeDashoffset={strokeDashoffset}
-              fill="none"
-              rotation={-90}
-              origin={`${SIZE / 2}, ${SIZE / 2}`}
-            />
-          </Svg>
-
-          <View className="absolute inset-0 items-center justify-center">
-            <Text
-              style={{ color: ringColor, fontVariant: ["tabular-nums"] }}
-              className="text-[19px] font-bold tracking-tight"
+        <View style={styles.heroTopRow}>
+          <View style={styles.heroTextCol}>
+            <GradientText
+              colors={satin.titleGradient}
+              style={{
+                fontFamily: DISPLAY_FONT.semiBold,
+                fontSize: 24,
+                lineHeight: 28,
+                letterSpacing: -0.5,
+              }}
             >
-              {clampedScore}%
+              {headline}
+            </GradientText>
+
+            <Text
+              style={{
+                color: colors.onSurfaceVariant,
+                fontFamily: SANS_FONT.regular,
+                fontSize: 13,
+                lineHeight: 18,
+                marginTop: 4,
+              }}
+            >
+              Score is based on password length, variety, and uniqueness.
             </Text>
           </View>
+
+          <GradientText
+            colors={satin.titleGradient}
+            style={{
+              fontFamily: DISPLAY_FONT.semiBold,
+              fontSize: 50,
+              lineHeight: 52,
+              letterSpacing: -2,
+              fontVariant: ["tabular-nums"],
+            }}
+          >
+            {`${clampedScore}%`}
+          </GradientText>
         </View>
 
-        <View className="min-w-0 flex-1 gap-1">
-          <Text style={{ color: colors.onSurface }} className="text-[16px] font-semibold">
-            {headline}
-          </Text>
-          <Text style={{ color: colors.onSurfaceVariant }} className="text-[12.5px] leading-[17px]">
-            Score is based on password length, variety, and uniqueness.
-          </Text>
-        </View>
+        <SatinProgressBar progress={clampedScore} height={24} padding={3} />
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrap: {
+    gap: 12,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 4,
+  },
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+  heroCard: {
+    borderRadius: 24,
+    padding: 20,
+    gap: 20,
+  },
+  heroTopRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 16,
+  },
+  heroTextCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+});
