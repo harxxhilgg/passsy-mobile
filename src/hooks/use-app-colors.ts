@@ -91,16 +91,16 @@ export function useAppColors() {
   const satin: SatinTokens = monetActive
     ? isDark
       ? {
-          buttonGradient: ["#D5EEF6", "#7FA9B8"],
-          buttonRim: "rgba(235, 249, 255, 0.55)",
-          buttonText: "#081C23",
-          titleGradient: ["#E8F6FA", "#8CB5C3"],
-          logoGradient: ["#D5EEF6", "#7FA9B8"],
-          logoCutout: "#081C23",
-          headerBadgeBg: "rgba(22, 31, 35, 0.85)",
-          headerBadgeBorder: "rgba(175, 218, 232, 0.16)",
-          hairline: "rgba(175, 218, 232, 0.14)",
-          topSheen: "rgba(205, 236, 246, 0.22)",
+          buttonGradient: [colors.primary, colors.primaryContainer],
+          buttonRim: "rgba(255, 255, 255, 0.30)",
+          buttonText: colors.onPrimary,
+          titleGradient: [colors.primary, colors.onBackground],
+          logoGradient: [colors.primary, colors.primaryContainer],
+          logoCutout: colors.onPrimary,
+          headerBadgeBg: colors.surfaceContainer,
+          headerBadgeBorder: colors.outlineVariant,
+          hairline: colors.outlineVariant,
+          topSheen: "rgba(255, 255, 255, 0.16)",
           surfaceShadow: "rgba(0, 0, 0, 0.45)",
         }
       : {
@@ -109,10 +109,10 @@ export function useAppColors() {
           buttonText: colors.onPrimary,
           titleGradient: [colors.primary, colors.onBackground],
           logoGradient: [colors.primary, colors.onBackground],
-          logoCutout: "#FFFFFF",
-          headerBadgeBg: "rgba(255, 255, 255, 0.85)",
-          headerBadgeBorder: "rgba(18, 18, 20, 0.10)",
-          hairline: "rgba(18, 18, 20, 0.08)",
+          logoCutout: colors.onPrimary,
+          headerBadgeBg: colors.surfaceContainer,
+          headerBadgeBorder: colors.outlineVariant,
+          hairline: colors.outlineVariant,
           topSheen: "rgba(255, 255, 255, 0.90)",
           surfaceShadow: "rgba(0, 0, 0, 0.10)",
         }
