@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -74,9 +75,9 @@ private fun groupedItemShape(index: Int, count: Int): RoundedCornerShape {
     return RoundedCornerShape(20.dp)
   }
   return when (index) {
-    0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 4.dp, bottomEnd = 4.dp)
-    count - 1 -> RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
-    else -> RoundedCornerShape(4.dp)
+    0 -> RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp, bottomStart = 5.dp, bottomEnd = 5.dp)
+    count - 1 -> RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+    else -> RoundedCornerShape(5.dp)
   }
 }
 
@@ -116,7 +117,7 @@ fun HistoryListScreenContent(
     LazyColumn(
       modifier = Modifier.fillMaxSize(),
       contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-      verticalArrangement = Arrangement.spacedBy(4.dp),
+      verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
       item(key = "__header__") {
         Row(
@@ -144,6 +145,12 @@ fun HistoryListScreenContent(
               horizontalArrangement = Arrangement.spacedBy(6.dp),
               verticalAlignment = Alignment.CenterVertically,
             ) {
+              Icon(
+                imageVector = Icons.Rounded.FilterList,
+                contentDescription = "Filter activity",
+                tint = if (state.isFiltered) Color(colors.onSurface) else Color(colors.onSurfaceVariant),
+                modifier = Modifier.size(16.dp),
+              )
               if (state.isFiltered && !state.filterLabel.isNullOrEmpty()) {
                 Text(
                   text = state.filterLabel,
@@ -152,12 +159,6 @@ fun HistoryListScreenContent(
                   fontWeight = FontWeight.Medium,
                 )
               }
-              Icon(
-                imageVector = Icons.Rounded.FilterList,
-                contentDescription = "Filter activity",
-                tint = if (state.isFiltered) Color(colors.onSurface) else Color(colors.onSurfaceVariant),
-                modifier = Modifier.size(16.dp),
-              )
             }
           }
         }
@@ -337,6 +338,7 @@ private fun SwipeableHistoryRow(
     Row(
       modifier = Modifier
         .fillMaxWidth()
+        .heightIn(min = 72.dp)
         .offset { IntOffset(offsetX.value.roundToInt(), 0) }
         .clip(shape)
         .background(Color(colors.surfaceContainer))
@@ -399,17 +401,19 @@ private fun SwipeableHistoryRow(
     ) {
       HistoryFavicon(faviconUrl = item.faviconUrl, site = item.site, colors = colors)
 
-      Column(
+      Row(
         modifier = Modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
         Text(
           text = item.site,
           color = Color(colors.onSurface),
-          fontSize = 16.sp,
+          fontSize = 15.sp,
           fontWeight = FontWeight.Medium,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f, fill = false),
         )
 
         Box(
@@ -445,10 +449,9 @@ private fun HistoryFavicon(
 ) {
   Box(
     modifier = Modifier
-      .size(40.dp)
-      .clip(RoundedCornerShape(12.dp))
-      .background(Color(colors.surfaceContainerHigh))
-      .border(1.dp, Color(colors.outlineVariant), RoundedCornerShape(12.dp)),
+      .size(42.dp)
+      .clip(CircleShape)
+      .background(Color(colors.background)),
     contentAlignment = Alignment.Center,
   ) {
     if (!faviconUrl.isNullOrEmpty()) {
@@ -458,13 +461,13 @@ private fun HistoryFavicon(
         contentScale = ContentScale.Fit,
         modifier = Modifier
           .size(22.dp)
-          .clip(RoundedCornerShape(4.dp)),
+          .clip(CircleShape),
         error = {
           Icon(
             imageVector = Icons.Rounded.Language,
             contentDescription = null,
             tint = Color(colors.onSurfaceVariant),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
           )
         },
         loading = {
@@ -472,7 +475,7 @@ private fun HistoryFavicon(
             imageVector = Icons.Rounded.Language,
             contentDescription = null,
             tint = Color(colors.onSurfaceVariant),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(20.dp),
           )
         },
       )
@@ -481,7 +484,7 @@ private fun HistoryFavicon(
         imageVector = Icons.Rounded.Language,
         contentDescription = null,
         tint = Color(colors.onSurfaceVariant),
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(20.dp),
       )
     }
   }
