@@ -128,7 +128,14 @@ export function OpenWebsiteDialog({ visible, url, onConfirm, onDismiss }: OpenWe
             </View>
 
             <View style={styles.confirmOuter}>
-              <Pressable onPress={onConfirm} style={styles.confirmPress}>
+              <Pressable
+                onPress={onConfirm}
+                android_ripple={{
+                  color: isDark ? "rgba(0, 0, 0, 0.16)" : "rgba(255, 255, 255, 0.24)",
+                  foreground: true,
+                }}
+                style={styles.confirmPress}
+              >
                 <LinearGradient
                   colors={[satin.buttonGradient[0], satin.buttonGradient[1]]}
                   start={{ x: 0.5, y: 0 }}
