@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -50,6 +49,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -67,6 +71,48 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private val DELETE_ACTION_WIDTH = 86.dp
+
+/** Exact Lucide `Globe` icon path (24x24 viewport) so History rows match `VaultFavicon`. */
+private val LucideGlobe: ImageVector by lazy {
+  ImageVector.Builder(
+    name = "LucideGlobe",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+  ).apply {
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(22f, 12f)
+      arcToRelative(10f, 10f, 0f, true, true, -20f, 0f)
+      arcToRelative(10f, 10f, 0f, true, true, 20f, 0f)
+      close()
+    }
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(12f, 2f)
+      arcToRelative(14.5f, 14.5f, 0f, false, false, 0f, 20f)
+      arcToRelative(14.5f, 14.5f, 0f, false, false, 0f, -20f)
+    }
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(2f, 12f)
+      horizontalLineTo(22f)
+    }
+  }.build()
+}
 private val PARTIAL_SWIPE_THRESHOLD = 44.dp
 private const val FULL_SWIPE_RATIO = 0.55f
 
@@ -464,7 +510,7 @@ private fun HistoryFavicon(
           .clip(CircleShape),
         error = {
           Icon(
-            imageVector = Icons.Rounded.Language,
+            imageVector = LucideGlobe,
             contentDescription = null,
             tint = Color(colors.onSurfaceVariant),
             modifier = Modifier.size(20.dp),
@@ -472,7 +518,7 @@ private fun HistoryFavicon(
         },
         loading = {
           Icon(
-            imageVector = Icons.Rounded.Language,
+            imageVector = LucideGlobe,
             contentDescription = null,
             tint = Color(colors.onSurfaceVariant),
             modifier = Modifier.size(20.dp),
@@ -481,7 +527,7 @@ private fun HistoryFavicon(
       )
     } else {
       Icon(
-        imageVector = Icons.Rounded.Language,
+        imageVector = LucideGlobe,
         contentDescription = null,
         tint = Color(colors.onSurfaceVariant),
         modifier = Modifier.size(20.dp),

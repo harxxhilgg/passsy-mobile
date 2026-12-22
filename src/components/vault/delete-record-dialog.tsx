@@ -74,16 +74,8 @@ export function DeleteRecordDialog({
             {`This will permanently remove ${site} from your vault.`}
           </Text>
 
-          <View
-            style={[
-              styles.callout,
-              {
-                backgroundColor: colors.surfaceContainerLow,
-                borderColor: satin.hairline,
-              },
-            ]}
-          >
-            <Info size={16} color={colors.onSurfaceVariant} style={{ marginTop: 1 }} />
+          <View style={styles.callout}>
+            <Info size={16} color={colors.onSurfaceVariant} />
             <Text
               style={{
                 color: colors.onSurfaceVariant,
@@ -127,7 +119,15 @@ export function DeleteRecordDialog({
             </View>
 
             <View style={styles.confirmOuter}>
-              <Pressable disabled={isDeleting} onPress={onConfirm} style={styles.confirmPress}>
+              <Pressable
+                disabled={isDeleting}
+                onPress={onConfirm}
+                android_ripple={{
+                  color: "rgba(255, 255, 255, 0.24)",
+                  foreground: true,
+                }}
+                style={styles.confirmPress}
+              >
                 <LinearGradient
                   colors={["#B9383A", "#831F22"]}
                   start={{ x: 0.5, y: 0 }}
@@ -183,10 +183,7 @@ const styles = StyleSheet.create({
     flexDirection: "column",
     alignItems: "flex-start",
     gap: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 2,
   },
   actions: {
     flexDirection: "row",

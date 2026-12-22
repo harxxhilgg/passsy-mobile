@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,7 +37,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
@@ -73,6 +71,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -82,6 +85,48 @@ import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 
 private val EaseOutCubic = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
+
+/** Exact Lucide `Globe` icon path (24x24 viewport) so native rows match `VaultFavicon`. */
+private val LucideGlobe: ImageVector by lazy {
+  ImageVector.Builder(
+    name = "LucideGlobe",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+  ).apply {
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(22f, 12f)
+      arcToRelative(10f, 10f, 0f, true, true, -20f, 0f)
+      arcToRelative(10f, 10f, 0f, true, true, 20f, 0f)
+      close()
+    }
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(12f, 2f)
+      arcToRelative(14.5f, 14.5f, 0f, false, false, 0f, 20f)
+      arcToRelative(14.5f, 14.5f, 0f, false, false, 0f, -20f)
+    }
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(2f, 12f)
+      horizontalLineTo(22f)
+    }
+  }.build()
+}
 
 @Composable
 fun SatinDockedSearchBarContent(
@@ -113,7 +158,9 @@ fun SatinDockedSearchBarContent(
       ),
       tonalElevation = 0.dp,
       shadowElevation = 0.dp,
-      modifier = Modifier.fillMaxWidth(),
+      modifier = Modifier
+        .fillMaxWidth()
+        .border(1.dp, rimColor, CircleShape),
       inputField = {
         SearchBarDefaults.InputField(
           searchBarState = searchBarState,
@@ -456,12 +503,12 @@ private fun VaultNativeRow(
     color = cardBg,
     modifier = modifier
       .fillMaxWidth()
-      .heightIn(min = 72.dp),
+      .height(76.dp),
   ) {
     Row(
       modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 13.dp),
+        .fillMaxSize()
+        .padding(horizontal = 16.dp),
       horizontalArrangement = Arrangement.spacedBy(14.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -480,7 +527,7 @@ private fun VaultNativeRow(
             contentScale = ContentScale.Fit,
             error = {
               Icon(
-                imageVector = Icons.Rounded.Language,
+                imageVector = LucideGlobe,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -492,7 +539,7 @@ private fun VaultNativeRow(
           )
         } else {
           Icon(
-            imageVector = Icons.Rounded.Language,
+            imageVector = LucideGlobe,
             contentDescription = null,
             tint = scheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
