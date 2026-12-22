@@ -50,11 +50,7 @@ export function SatinSegmentedTabs<T extends string>({
     transform: [{ translateX: translateX.value }],
   }));
 
-  const trackBg = monetActive
-    ? colors.surfaceContainerLow
-    : isDark
-      ? "#0D0D10"
-      : "#E4E4E8";
+  const trackBg = monetActive ? colors.surfaceContainerLow : isDark ? "#0D0D10" : "#E4E4E8";
   const activeColors: readonly [string, string] = monetActive
     ? [colors.surfaceContainerHighest, colors.surfaceContainerHigh]
     : isDark
