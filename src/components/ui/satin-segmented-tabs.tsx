@@ -50,14 +50,21 @@ export function SatinSegmentedTabs<T extends string>({
     transform: [{ translateX: translateX.value }],
   }));
 
-  const trackBg = monetActive && isDark ? "#0A0F11" : isDark ? "#0D0D10" : "#E4E4E8";
-  const activeColors: readonly [string, string] =
-    monetActive && isDark
-      ? ["#2A3A40", "#1C272C"]
-      : isDark
-        ? ["#323238", "#222227"]
-        : ["#FFFFFF", "#F0F0F4"];
-  const activeRim = isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(18, 18, 20, 0.10)";
+  const trackBg = monetActive
+    ? colors.surfaceContainerLow
+    : isDark
+      ? "#0D0D10"
+      : "#E4E4E8";
+  const activeColors: readonly [string, string] = monetActive
+    ? [colors.surfaceContainerHighest, colors.surfaceContainerHigh]
+    : isDark
+      ? ["#323238", "#222227"]
+      : ["#FFFFFF", "#F0F0F4"];
+  const activeRim = monetActive
+    ? colors.outlineVariant
+    : isDark
+      ? "rgba(255, 255, 255, 0.16)"
+      : "rgba(18, 18, 20, 0.10)";
 
   return (
     <View
