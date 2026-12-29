@@ -2,12 +2,13 @@
   "expo": {
     "name": "Passsy",
     "slug": "passsy",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "passsy",
     "userInterfaceStyle": "automatic",
     "android": {
+      "versionCode": 22,
       "adaptiveIcon": {
         "backgroundColor": "#09090B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -39,6 +40,7 @@
       "expo-local-authentication",
       "./plugins/withReleaseSigning",
       "./plugins/withBuildMetadata",
+      "./plugins/withApkOptimization",
       "expo-status-bar",
       "expo-sharing"
     ],

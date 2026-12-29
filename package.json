@@ -1,17 +1,21 @@
 {
   "name": "passsy",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "main": "expo-router/entry",
   "scripts": {
     "dev": "expo start --dev-client",
     "dev:clear": "expo start --dev-client --clear",
     "prebuild": "expo prebuild --platform android --no-install",
     "build:debug": "node scripts/build-android.mjs debug; result=$?; bun run gradle:stop; exit $result",
-    "install:debug": "adb devices && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
+    "install:debug": "adb devices && adb install -r \"$(ls -t android/app/build/outputs/apk/debug/passsy-*.apk | head -n 1)\"",
     "build:release": "node scripts/build-android.mjs release; result=$?; bun run gradle:stop; exit $result",
-    "install:release": "adb devices && adb install -r android/app/build/outputs/apk/release/app-release.apk",
-    "move:debug": "adb push android/app/build/outputs/apk/debug/app-debug.apk /sdcard/Download/",
-    "move:release": "adb push android/app/build/outputs/apk/release/app-release.apk /sdcard/Download/",
+    "bump:version-code": "node scripts/bump-version-code.mjs",
+    "build:eas:debug": "node scripts/bump-version-code.mjs && bunx eas-cli build --platform android --profile development",
+    "build:eas:preview": "node scripts/bump-version-code.mjs && bunx eas-cli build --platform android --profile preview",
+    "build:eas:release": "node scripts/bump-version-code.mjs && bunx eas-cli build --platform android --profile production",
+    "install:release": "adb devices && adb install -r \"$(ls -t android/app/build/outputs/apk/release/passsy-*.apk | head -n 1)\"",
+    "move:debug": "adb push \"$(ls -t android/app/build/outputs/apk/debug/passsy-*.apk | head -n 1)\" /sdcard/Download/",
+    "move:release": "adb push \"$(ls -t android/app/build/outputs/apk/release/passsy-*.apk | head -n 1)\" /sdcard/Download/",
     "gradle:stop": "cd android && ./gradlew --stop",
     "lint": "expo lint",
     "format": "prettier --write .",
@@ -20,7 +24,8 @@
     "doctor": "bunx expo-doctor",
     "test": "jest",
     "check:all": "prettier --write . && tsc --noEmit && expo lint && jest",
-    "clean:modules": "./android/gradlew --stop; (rm -rf node_modules || (sleep 1 && rm -rf node_modules)) && bun install"
+    "clean:modules": "./android/gradlew --stop; (rm -rf node_modules || (sleep 1 && rm -rf node_modules)) && bun install",
+    "free:ram": "bun run gradle:stop"
   },
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
