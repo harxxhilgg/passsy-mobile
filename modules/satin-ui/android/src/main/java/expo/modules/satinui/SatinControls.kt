@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +30,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
@@ -38,11 +40,9 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,13 +52,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,15 +71,63 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
 
 private val EaseOutCubic = CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
+
+/** Exact Lucide `Globe` icon path (24x24 viewport) so native rows match `VaultFavicon`. */
+private val LucideGlobe: ImageVector by lazy {
+  ImageVector.Builder(
+    name = "LucideGlobe",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+  ).apply {
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(22f, 12f)
+      arcToRelative(10f, 10f, 0f, true, true, -20f, 0f)
+      arcToRelative(10f, 10f, 0f, true, true, 20f, 0f)
+      close()
+    }
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(12f, 2f)
+      arcToRelative(14.5f, 14.5f, 0f, false, false, 0f, 20f)
+      arcToRelative(14.5f, 14.5f, 0f, false, false, 0f, -20f)
+    }
+    path(
+      stroke = SolidColor(Color.Black),
+      strokeLineWidth = 1.9f,
+      strokeLineCap = StrokeCap.Round,
+      strokeLineJoin = StrokeJoin.Round,
+    ) {
+      moveTo(2f, 12f)
+      horizontalLineTo(22f)
+    }
+  }.build()
+}
 
 @Composable
 fun SatinDockedSearchBarContent(
@@ -91,7 +137,6 @@ fun SatinDockedSearchBarContent(
   onQueryChange: (String) -> Unit,
 ) {
   val scheme = resolveDynamicColorScheme(isDark = isDark, useDynamic = useDynamic)
-  val searchBarState = rememberSearchBarState()
   val textFieldState = rememberTextFieldState()
 
   val containerColor = if (useDynamic) scheme.surfaceContainer else if (isDark) Color(0xFF161618) else Color(0xFFFFFFFF)
@@ -103,65 +148,80 @@ fun SatinDockedSearchBarContent(
   }
 
   MaterialTheme(colorScheme = scheme) {
-    DockedSearchBar(
-      expanded = false,
-      onExpandedChange = {},
+    Surface(
       shape = CircleShape,
-      colors = SearchBarDefaults.colors(
-        containerColor = containerColor,
-        dividerColor = Color.Transparent,
-      ),
+      color = containerColor,
       tonalElevation = 0.dp,
       shadowElevation = 0.dp,
-      modifier = Modifier.fillMaxWidth(),
-      inputField = {
-        SearchBarDefaults.InputField(
-          searchBarState = searchBarState,
-          textFieldState = textFieldState,
-          onSearch = {},
-          colors = SearchBarDefaults.inputFieldColors(
-            focusedTextColor = scheme.onSurface,
-            unfocusedTextColor = scheme.onSurface,
-            cursorColor = scheme.primary,
-            focusedPlaceholderColor = scheme.onSurfaceVariant,
-            unfocusedPlaceholderColor = scheme.onSurfaceVariant,
-            focusedLeadingIconColor = scheme.onSurfaceVariant,
-            unfocusedLeadingIconColor = scheme.onSurfaceVariant,
-            focusedTrailingIconColor = scheme.onSurfaceVariant,
-            unfocusedTrailingIconColor = scheme.onSurfaceVariant,
-          ),
-          placeholder = {
-            Text(
-              text = placeholder,
+      modifier = Modifier
+        .fillMaxSize()
+        .border(1.dp, rimColor, CircleShape),
+    ) {
+      Row(
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(start = 16.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.Search,
+          contentDescription = null,
+          tint = scheme.onSurfaceVariant,
+          modifier = Modifier.size(20.dp),
+        )
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Box(
+          modifier = Modifier.weight(1f),
+          contentAlignment = Alignment.CenterStart,
+        ) {
+          BasicTextField(
+            state = textFieldState,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            textStyle = TextStyle(
+              color = scheme.onSurface,
               fontFamily = SatinSans,
               fontWeight = FontWeight.Normal,
               fontSize = 15.sp,
-              color = scheme.onSurfaceVariant,
-            )
-          },
-          leadingIcon = {
-            Icon(
-              imageVector = Icons.Rounded.Search,
-              contentDescription = null,
-              tint = scheme.onSurfaceVariant,
-              modifier = Modifier.size(20.dp),
-            )
-          },
-          trailingIcon = {
-            if (textFieldState.text.isNotEmpty()) {
-              IconButton(onClick = { textFieldState.clearText() }) {
-                Icon(
-                  imageVector = Icons.Rounded.Close,
-                  contentDescription = "Clear search",
-                  tint = scheme.onSurfaceVariant,
-                  modifier = Modifier.size(18.dp),
+            ),
+            cursorBrush = SolidColor(scheme.primary),
+            modifier = Modifier.fillMaxWidth(),
+            decorator = { innerTextField ->
+              if (textFieldState.text.isEmpty()) {
+                Text(
+                  text = placeholder,
+                  fontFamily = SatinSans,
+                  fontWeight = FontWeight.Normal,
+                  fontSize = 15.sp,
+                  color = scheme.onSurfaceVariant,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
                 )
               }
-            }
-          },
-        )
-      },
-    ) {}
+              innerTextField()
+            },
+          )
+        }
+
+        if (textFieldState.text.isNotEmpty()) {
+          IconButton(
+            onClick = { textFieldState.clearText() },
+            modifier = Modifier.size(40.dp),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Close,
+              contentDescription = "Clear search",
+              tint = scheme.onSurfaceVariant,
+              modifier = Modifier.size(18.dp),
+            )
+          }
+        } else {
+          Spacer(modifier = Modifier.width(10.dp))
+        }
+      }
+    }
   }
 }
 
@@ -456,12 +516,12 @@ private fun VaultNativeRow(
     color = cardBg,
     modifier = modifier
       .fillMaxWidth()
-      .heightIn(min = 72.dp),
+      .height(76.dp),
   ) {
     Row(
       modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp, vertical = 13.dp),
+        .fillMaxSize()
+        .padding(horizontal = 16.dp),
       horizontalArrangement = Arrangement.spacedBy(14.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -480,7 +540,7 @@ private fun VaultNativeRow(
             contentScale = ContentScale.Fit,
             error = {
               Icon(
-                imageVector = Icons.Rounded.Language,
+                imageVector = LucideGlobe,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -492,7 +552,7 @@ private fun VaultNativeRow(
           )
         } else {
           Icon(
-            imageVector = Icons.Rounded.Language,
+            imageVector = LucideGlobe,
             contentDescription = null,
             tint = scheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),

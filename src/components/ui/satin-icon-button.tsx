@@ -28,26 +28,24 @@ export function SatinIconButton({
   size = 48,
   borderRadius = 16,
 }: SatinIconButtonProps) {
-  const { isDark, monetActive } = useAppColors();
+  const { isDark, monetActive, colors } = useAppColors();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
-  const bgColors: readonly [string, string] =
-    monetActive && isDark
-      ? ["#1E2A30", "#0E1518"]
-      : isDark
-        ? ["#1E1E22", "#0C0C0F"]
-        : ["#FFFFFF", "#ECECF0"];
+  const bgColors: readonly [string, string] = monetActive
+    ? [colors.surfaceContainerHigh, colors.surfaceContainer]
+    : isDark
+      ? ["#1E1E22", "#0C0C0F"]
+      : ["#FFFFFF", "#ECECF0"];
 
-  const borderColor =
-    monetActive && isDark
-      ? "rgba(175, 218, 232, 0.16)"
-      : isDark
-        ? "rgba(255, 255, 255, 0.14)"
-        : "rgba(18, 18, 20, 0.10)";
+  const borderColor = monetActive
+    ? colors.outlineVariant
+    : isDark
+      ? "rgba(255, 255, 255, 0.14)"
+      : "rgba(18, 18, 20, 0.10)";
 
   return (
     <AnimatedPressable

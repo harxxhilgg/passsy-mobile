@@ -20,7 +20,7 @@ export default function SettingsScreen() {
 
   const topGlow =
     monetActive && isDark
-      ? "rgba(155, 214, 234, 0.12)"
+      ? "rgba(255, 255, 255, 0.06)"
       : isDark
         ? "rgba(255, 255, 255, 0.08)"
         : "rgba(12, 12, 16, 0.045)";
