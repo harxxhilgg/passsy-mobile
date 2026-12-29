@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,11 +26,31 @@ export function bumpVersionCode() {
   const next = current + 1;
   config.expo.android.versionCode = next;
 
+  let gitHash = null;
+  try {
+    const out = execFileSync("git", ["rev-parse", "--short=7", "HEAD"], {
+      cwd: ROOT_DIR,
+      encoding: "utf8",
+    }).trim();
+    if (/^[0-9a-f]{7}$/i.test(out)) {
+      gitHash = out;
+    }
+  } catch {
+    // Keep existing value if git is unavailable
+  }
+
+  if (gitHash) {
+    config.expo.extra ??= {};
+    config.expo.extra.gitHash = gitHash;
+  }
+
   const tempPath = path.join(ROOT_DIR, `.app.json.${process.pid}.${Date.now()}.tmp`);
   fs.writeFileSync(tempPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
   fs.renameSync(tempPath, APP_JSON_PATH);
 
-  console.log(`[bump-version-code] app.json versionCode: ${current} -> ${next}`);
+  console.log(
+    `[bump-version-code] app.json versionCode: ${current} -> ${next}${gitHash ? `, gitHash: ${gitHash}` : ""}`,
+  );
   return next;
 }
 

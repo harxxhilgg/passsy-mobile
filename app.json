@@ -8,7 +8,7 @@
     "scheme": "passsy",
     "userInterfaceStyle": "automatic",
     "android": {
-      "versionCode": 22,
+      "versionCode": 26,
       "adaptiveIcon": {
         "backgroundColor": "#09090B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
