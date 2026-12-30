@@ -8,7 +8,7 @@
     "scheme": "passsy",
     "userInterfaceStyle": "automatic",
     "android": {
-      "versionCode": 26,
+      "versionCode": 31,
       "adaptiveIcon": {
         "backgroundColor": "#09090B",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -56,7 +56,8 @@
       },
       "eas": {
         "projectId": "4f73a4cf-085b-4bdd-b765-8276df7f8699"
-      }
+      },
+      "gitHash": "645d932"
     },
     "owner": "harshil0",
     "runtimeVersion": {
