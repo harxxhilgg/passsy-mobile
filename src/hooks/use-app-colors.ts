@@ -4,6 +4,7 @@ import {
   type MaterialColors,
 } from "@expo/ui/jetpack-compose";
 import { useColorScheme } from "nativewind";
+import { useMemo } from "react";
 
 import { useAppearanceStore } from "@/stores/appearance-store";
 
@@ -84,75 +85,86 @@ export function useAppColors() {
   });
 
   const defaultPalette = isDark ? DEFAULT_DARK : DEFAULT_LIGHT;
-  const colors = (
-    monetActive ? (material ?? defaultPalette) : { ...material, ...defaultPalette }
-  ) as MaterialColors;
+  const colors = useMemo(
+    () =>
+      (monetActive
+        ? (material ?? defaultPalette)
+        : { ...material, ...defaultPalette }) as MaterialColors,
+    [defaultPalette, material, monetActive],
+  );
 
-  const satin: SatinTokens = monetActive
-    ? isDark
-      ? {
-          buttonGradient: [colors.primary, colors.primaryContainer],
-          buttonRim: "rgba(255, 255, 255, 0.30)",
-          buttonText: colors.onPrimary,
-          titleGradient: [colors.primary, colors.onBackground],
-          logoGradient: [colors.primary, colors.primaryContainer],
-          logoCutout: colors.onPrimary,
-          headerBadgeBg: colors.surfaceContainer,
-          headerBadgeBorder: colors.outlineVariant,
-          hairline: colors.outlineVariant,
-          topSheen: "rgba(255, 255, 255, 0.16)",
-          surfaceShadow: "rgba(0, 0, 0, 0.45)",
-        }
-      : {
-          buttonGradient: [colors.primary, colors.onPrimaryContainer],
-          buttonRim: "rgba(255, 255, 255, 0.28)",
-          buttonText: colors.onPrimary,
-          titleGradient: [colors.primary, colors.onBackground],
-          logoGradient: [colors.primary, colors.onBackground],
-          logoCutout: colors.onPrimary,
-          headerBadgeBg: colors.surfaceContainer,
-          headerBadgeBorder: colors.outlineVariant,
-          hairline: colors.outlineVariant,
-          topSheen: "rgba(255, 255, 255, 0.90)",
-          surfaceShadow: "rgba(0, 0, 0, 0.10)",
-        }
-    : isDark
-      ? {
-          // Exact silver-button.html Dark values
-          buttonGradient: ["#FFFFFF", "#969696"],
-          buttonRim: "rgba(255, 255, 255, 0.65)",
-          buttonText: "#101010",
-          titleGradient: ["#FFFFFF", "#969696"],
-          logoGradient: ["#FFFFFF", "#9A9A9A"],
-          logoCutout: "#101010",
-          headerBadgeBg: "rgba(22, 22, 24, 0.82)",
-          headerBadgeBorder: "rgba(255, 255, 255, 0.10)",
-          hairline: "rgba(255, 255, 255, 0.12)",
-          topSheen: "rgba(255, 255, 255, 0.22)",
-          surfaceShadow: "rgba(0, 0, 0, 0.45)",
-        }
-      : {
-          // Exact silver-button.html Light ("Graphite fade") values
-          buttonGradient: ["#555555", "#0C0C0C"],
-          buttonRim: "rgba(255, 255, 255, 0.24)",
-          buttonText: "#FFFFFF",
-          titleGradient: ["#555555", "#0C0C0C"],
-          logoGradient: ["#555555", "#0C0C0C"],
-          logoCutout: "#FFFFFF",
-          headerBadgeBg: "rgba(255, 255, 255, 0.88)",
-          headerBadgeBorder: "rgba(18, 18, 20, 0.10)",
-          hairline: "rgba(18, 18, 20, 0.09)",
-          topSheen: "rgba(255, 255, 255, 0.95)",
-          surfaceShadow: "rgba(0, 0, 0, 0.12)",
-        };
+  const satin = useMemo<SatinTokens>(
+    () =>
+      monetActive
+        ? isDark
+          ? {
+              buttonGradient: [colors.primary, colors.primaryContainer],
+              buttonRim: "rgba(255, 255, 255, 0.30)",
+              buttonText: colors.onPrimary,
+              titleGradient: [colors.primary, colors.onBackground],
+              logoGradient: [colors.primary, colors.primaryContainer],
+              logoCutout: colors.onPrimary,
+              headerBadgeBg: colors.surfaceContainer,
+              headerBadgeBorder: colors.outlineVariant,
+              hairline: colors.outlineVariant,
+              topSheen: "rgba(255, 255, 255, 0.16)",
+              surfaceShadow: "rgba(0, 0, 0, 0.45)",
+            }
+          : {
+              buttonGradient: [colors.primary, colors.onPrimaryContainer],
+              buttonRim: "rgba(255, 255, 255, 0.28)",
+              buttonText: colors.onPrimary,
+              titleGradient: [colors.primary, colors.onBackground],
+              logoGradient: [colors.primary, colors.onBackground],
+              logoCutout: colors.onPrimary,
+              headerBadgeBg: colors.surfaceContainer,
+              headerBadgeBorder: colors.outlineVariant,
+              hairline: colors.outlineVariant,
+              topSheen: "rgba(255, 255, 255, 0.90)",
+              surfaceShadow: "rgba(0, 0, 0, 0.10)",
+            }
+        : isDark
+          ? {
+              // Exact silver-button.html Dark values
+              buttonGradient: ["#FFFFFF", "#969696"],
+              buttonRim: "rgba(255, 255, 255, 0.65)",
+              buttonText: "#101010",
+              titleGradient: ["#FFFFFF", "#969696"],
+              logoGradient: ["#FFFFFF", "#9A9A9A"],
+              logoCutout: "#101010",
+              headerBadgeBg: "rgba(22, 22, 24, 0.82)",
+              headerBadgeBorder: "rgba(255, 255, 255, 0.10)",
+              hairline: "rgba(255, 255, 255, 0.12)",
+              topSheen: "rgba(255, 255, 255, 0.22)",
+              surfaceShadow: "rgba(0, 0, 0, 0.45)",
+            }
+          : {
+              // Exact silver-button.html Light ("Graphite fade") values
+              buttonGradient: ["#555555", "#0C0C0C"],
+              buttonRim: "rgba(255, 255, 255, 0.24)",
+              buttonText: "#FFFFFF",
+              titleGradient: ["#555555", "#0C0C0C"],
+              logoGradient: ["#555555", "#0C0C0C"],
+              logoCutout: "#FFFFFF",
+              headerBadgeBg: "rgba(255, 255, 255, 0.88)",
+              headerBadgeBorder: "rgba(18, 18, 20, 0.10)",
+              hairline: "rgba(18, 18, 20, 0.09)",
+              topSheen: "rgba(255, 255, 255, 0.95)",
+              surfaceShadow: "rgba(0, 0, 0, 0.12)",
+            },
+    [colors, isDark, monetActive],
+  );
 
-  return {
-    isDark,
-    useDynamicColors,
-    isDynamicColorAvailable,
-    monetActive,
-    seedColor: monetActive ? undefined : DEFAULT_SEED,
-    colors,
-    satin,
-  };
+  return useMemo(
+    () => ({
+      isDark,
+      useDynamicColors,
+      isDynamicColorAvailable,
+      monetActive,
+      seedColor: monetActive ? undefined : DEFAULT_SEED,
+      colors,
+      satin,
+    }),
+    [colors, isDark, monetActive, satin, useDynamicColors],
+  );
 }

@@ -3,8 +3,9 @@
   "version": "0.10.0",
   "main": "expo-router/entry",
   "scripts": {
-    "dev": "expo start --dev-client",
-    "dev:clear": "expo start --dev-client --clear",
+    "dev": "expo start --dev-client --tunnel",
+    "dev:lan": "expo start --dev-client --lan",
+    "dev:clear": "expo start --dev-client --tunnel --clear",
     "prebuild": "expo prebuild --platform android --no-install",
     "build:debug": "node scripts/build-android.mjs debug; result=$?; bun run gradle:stop; exit $result",
     "install:debug": "adb devices && adb install -r \"$(ls -t android/app/build/outputs/apk/debug/passsy-*.apk | head -n 1)\"",
@@ -91,6 +92,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@expo/ngrok": "^4.1.3",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",

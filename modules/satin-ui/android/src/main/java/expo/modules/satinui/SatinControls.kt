@@ -398,8 +398,8 @@ fun VaultListContent(
   val iconBg = if (state.useDynamic) scheme.surfaceContainerHigh else if (state.isDark) Color(0xFF1F1F23) else Color(0xFFEAEAEF)
   val rimColor = if (state.useDynamic) scheme.outlineVariant else if (state.isDark) Color(0x14FFFFFF) else Color(0x14121214)
 
-  val pinned = state.items.filter { !it.isGroup && it.isPinned }
-  val unpinned = state.items.filter { it.isGroup || !it.isPinned }
+  val pinned = remember(state.items) { state.items.filter { !it.isGroup && it.isPinned } }
+  val unpinned = remember(state.items) { state.items.filter { it.isGroup || !it.isPinned } }
 
   MaterialTheme(colorScheme = scheme) {
     PullToRefreshBox(

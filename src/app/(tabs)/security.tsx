@@ -30,6 +30,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 import { SecurityScoreRing } from "@/components/security/security-score-ring";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { getGroupedItemShape } from "@/components/ui/settings-section";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
 import { VaultFavicon } from "@/components/vault/vault-favicon";
@@ -37,7 +38,7 @@ import { useAppColors } from "@/hooks/use-app-colors";
 import { SANS_FONT } from "@/lib/fonts";
 import { calcPasswordStrength, getStrengthLabel } from "@/lib/password";
 import { calculateVaultSecurityScore } from "@/lib/security";
-import { fetchVaultRecords, type VaultRecord } from "@/lib/vault";
+import { type VaultRecord } from "@/lib/vault";
 import { useAppLockStore } from "@/stores/app-lock-store";
 import { useAuthStore } from "@/stores/auth-store";
 import { useVaultStore } from "@/stores/vault-store";
@@ -68,7 +69,7 @@ export default function SecurityScreen() {
   const userId = user?.id;
 
   const records = useVaultStore((state) => state.records);
-  const setRecords = useVaultStore((state) => state.setRecords);
+  const loadRecords = useVaultStore((state) => state.loadRecords);
   const appLockEnabled = useAppLockStore((state) => state.appLockEnabled);
 
   const [isLoading, setIsLoading] = useState(Boolean(userId) && records.length === 0);
@@ -79,8 +80,7 @@ export default function SecurityScreen() {
     if (!userId) return;
     setIsRefreshing(true);
     try {
-      const fetched = await fetchVaultRecords(userId);
-      setRecords(fetched);
+      await loadRecords({ force: true, userId });
     } catch (err) {
       Toast.show({
         type: "offlineError",
@@ -94,7 +94,7 @@ export default function SecurityScreen() {
     } finally {
       setIsRefreshing(false);
     }
-  }, [setRecords, userId]);
+  }, [loadRecords, userId]);
 
   useEffect(() => {
     refreshRef.current = () => {
@@ -103,18 +103,13 @@ export default function SecurityScreen() {
   }, [handleRefresh]);
 
   useEffect(() => {
-    if (!userId || records.length > 0) {
+    if (!userId) {
       return;
     }
 
     let cancelled = false;
 
-    fetchVaultRecords(userId)
-      .then((fetched) => {
-        if (!cancelled) {
-          setRecords(fetched);
-        }
-      })
+    loadRecords({ userId })
       .catch((err) => {
         if (!cancelled) {
           Toast.show({
@@ -138,7 +133,7 @@ export default function SecurityScreen() {
     return () => {
       cancelled = true;
     };
-  }, [records.length, setRecords, userId]);
+  }, [loadRecords, userId]);
 
   const securityScore = useMemo(() => calculateVaultSecurityScore(records), [records]);
 
@@ -303,38 +298,25 @@ export default function SecurityScreen() {
                   >
                     {attentionRecords.length === 0 ? (
                       <RNHostView matchContents modifiers={[fillMaxWidth()]}>
-                        <View style={styles.emptyState}>
-                          <ShieldCheck
-                            size={42}
-                            color={colors.onSurfaceVariant}
-                            strokeWidth={1.75}
-                          />
-                          <Text
-                            style={{
-                              color: colors.onSurface,
-                              fontFamily: SANS_FONT.semiBold,
-                              fontSize: 17,
-                              marginTop: 8,
-                            }}
-                          >
-                            {records.length === 0
-                              ? "No passwords saved"
-                              : "All passwords are strong"}
-                          </Text>
-                          <Text
-                            style={{
-                              color: colors.onSurfaceVariant,
-                              fontFamily: SANS_FONT.regular,
-                              fontSize: 13.5,
-                              textAlign: "center",
-                              lineHeight: 19,
-                            }}
-                          >
-                            {records.length === 0
-                              ? "Add or import passwords to check your vault security."
-                              : "No weak or fair passwords found in your vault."}
-                          </Text>
-                        </View>
+                        <EmptyStateCard
+                          icon={
+                            <ShieldCheck
+                              size={21}
+                              color={colors.onSurfaceVariant}
+                              strokeWidth={1.75}
+                            />
+                          }
+                          title={
+                            records.length === 0
+                              ? "No passwords to review"
+                              : "All passwords are strong"
+                          }
+                          description={
+                            records.length === 0
+                              ? "Add or import passwords to see your vault overview."
+                              : "No weak or fair passwords found in your vault."
+                          }
+                        />
                       </RNHostView>
                     ) : (
                       attentionRecords.map(({ record, score, label }, index) => {
@@ -449,12 +431,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingBottom: 96,
-  },
-  emptyState: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 28,
-    paddingVertical: 56,
   },
 });

@@ -3,14 +3,15 @@ import { size } from "@expo/ui/jetpack-compose/modifiers";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { AlertCircle, KeyRound, RefreshCw, SearchX } from "lucide-react-native";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle, KeyRound, RefreshCw, Search } from "lucide-react-native";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, Text, ToastAndroid, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
 import { NativeVaultList, type NativeVaultItem } from "../../../modules/satin-ui";
 import { BeaconDot } from "@/components/ui/beacon-dot";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SatinButton } from "@/components/ui/satin-button";
 import { TabTransitionView } from "@/components/ui/tab-transition-view";
 import { DeleteRecordDialog } from "@/components/vault/delete-record-dialog";
@@ -20,7 +21,6 @@ import { useAppColors } from "@/hooks/use-app-colors";
 import { SANS_FONT } from "@/lib/fonts";
 import {
   deleteVaultRecord,
-  fetchVaultRecords,
   getCleanDomain,
   getFaviconUrl,
   groupVaultRecords,
@@ -52,11 +52,12 @@ export default function VaultScreen() {
   const userId = user?.id;
 
   const records = useVaultStore((state) => state.records);
-  const setRecords = useVaultStore((state) => state.setRecords);
+  const loadRecords = useVaultStore((state) => state.loadRecords);
   const upsertRecord = useVaultStore((state) => state.upsertRecord);
   const removeRecord = useVaultStore((state) => state.removeRecord);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [isLoading, setIsLoading] = useState(Boolean(userId) && records.length === 0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -69,8 +70,7 @@ export default function VaultScreen() {
     if (!userId) return;
     setIsRefreshing(true);
     try {
-      const data = await fetchVaultRecords(userId);
-      setRecords(data);
+      await loadRecords({ force: true, userId });
       setFetchError(null);
     } catch (err) {
       const message = formatVaultSyncError(err);
@@ -87,7 +87,7 @@ export default function VaultScreen() {
     } finally {
       setIsRefreshing(false);
     }
-  }, [setRecords, userId]);
+  }, [loadRecords, userId]);
 
   useEffect(() => {
     refreshRef.current = () => {
@@ -102,10 +102,9 @@ export default function VaultScreen() {
 
     let cancelled = false;
 
-    fetchVaultRecords(userId)
-      .then((data) => {
+    loadRecords({ userId })
+      .then(() => {
         if (!cancelled) {
-          setRecords(data);
           setFetchError(null);
         }
       })
@@ -134,17 +133,17 @@ export default function VaultScreen() {
     return () => {
       cancelled = true;
     };
-  }, [handleRefresh, setRecords, userId]);
+  }, [handleRefresh, loadRecords, userId]);
 
   const filteredRecords = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+    const query = deferredSearchQuery.trim().toLowerCase();
     if (!query) return records;
     return records.filter((record) =>
       [record.site, record.email, record.username].some((field) =>
         field?.toLowerCase().includes(query),
       ),
     );
-  }, [records, searchQuery]);
+  }, [deferredSearchQuery, records]);
 
   const grouped = useMemo(() => groupVaultRecords(filteredRecords), [filteredRecords]);
 
@@ -323,53 +322,39 @@ export default function VaultScreen() {
               </View>
             ) : filteredRecords.length === 0 ? (
               <View style={styles.emptyState}>
-                {searchQuery.trim() ? (
-                  <SearchX size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                {deferredSearchQuery.trim() ? (
+                  <EmptyStateCard
+                    icon={<Search size={21} color={colors.onSurfaceVariant} strokeWidth={1.75} />}
+                    title="No matching records"
+                    description="Try another site, email, or username."
+                    style={styles.emptyCard}
+                  />
                 ) : fetchError ? (
-                  <AlertCircle size={42} color={colors.error} strokeWidth={1.75} />
+                  <EmptyStateCard
+                    icon={<AlertCircle size={21} color={colors.error} strokeWidth={1.75} />}
+                    title="Couldn’t load records"
+                    description={fetchError || "Check your connection and try again."}
+                    style={styles.emptyCard}
+                    action={
+                      <View style={styles.retryWrap}>
+                        <SatinButton
+                          label="Retry"
+                          height={44}
+                          isLoading={isRefreshing}
+                          onPress={() => void handleRefresh()}
+                          leading={<RefreshCw size={15} color={satin.buttonText} strokeWidth={2} />}
+                        />
+                      </View>
+                    }
+                  />
                 ) : (
-                  <KeyRound size={42} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                  <EmptyStateCard
+                    icon={<KeyRound size={21} color={colors.onSurfaceVariant} strokeWidth={1.75} />}
+                    title="Your vault is empty"
+                    description="Add a password or import records to get started."
+                    style={styles.emptyCard}
+                  />
                 )}
-                <Text
-                  style={{
-                    color: colors.onSurface,
-                    fontFamily: SANS_FONT.semiBold,
-                    fontSize: 17,
-                    marginTop: 8,
-                  }}
-                >
-                  {searchQuery.trim()
-                    ? "No matching records"
-                    : fetchError
-                      ? "Could not load vault"
-                      : "No saved records yet"}
-                </Text>
-                <Text
-                  style={{
-                    color: colors.onSurfaceVariant,
-                    fontFamily: SANS_FONT.regular,
-                    fontSize: 13.5,
-                    textAlign: "center",
-                    lineHeight: 19,
-                  }}
-                >
-                  {searchQuery.trim()
-                    ? "Try searching by site, email, or username."
-                    : fetchError
-                      ? fetchError
-                      : "Tap + to save your first credential."}
-                </Text>
-                {!searchQuery.trim() && fetchError ? (
-                  <View style={styles.retryWrap}>
-                    <SatinButton
-                      label="Retry"
-                      height={44}
-                      isLoading={isRefreshing}
-                      onPress={() => void handleRefresh()}
-                      leading={<RefreshCw size={15} color={satin.buttonText} strokeWidth={2} />}
-                    />
-                  </View>
-                ) : null}
               </View>
             ) : (
               <NativeVaultList
@@ -466,15 +451,12 @@ const styles = StyleSheet.create({
     paddingBottom: 96,
   },
   emptyState: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 28,
-    paddingBottom: 96,
+    paddingHorizontal: 16,
+  },
+  emptyCard: {
+    marginTop: 8,
   },
   retryWrap: {
     width: 140,
-    marginTop: 12,
   },
 });
