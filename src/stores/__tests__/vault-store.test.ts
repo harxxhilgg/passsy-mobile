@@ -1,9 +1,11 @@
 import { mmkv } from "@/lib/mmkv";
+import * as vaultLib from "@/lib/vault";
 import { useVaultStore } from "@/stores/vault-store";
 
 describe("useVaultStore", () => {
   beforeEach(() => {
     useVaultStore.getState().clearRecords();
+    jest.restoreAllMocks();
   });
 
   it("sets, upserts, removes, and clears records", () => {
@@ -57,5 +59,37 @@ describe("useVaultStore", () => {
     useVaultStore.getState().clearRecords();
     expect(useVaultStore.getState().records).toEqual([]);
     expect(useVaultStore.getState().lastSyncedAt).toBeNull();
+  });
+
+  it("deduplicates concurrent loadRecords calls and honors freshness window", async () => {
+    const sample: vaultLib.VaultRecord[] = [
+      {
+        id: "10",
+        site: "example.com",
+        passwordLength: 16,
+        isPinned: false,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ];
+
+    const fetchSpy = jest.spyOn(vaultLib, "fetchVaultRecords").mockResolvedValue(sample);
+
+    const [a, b] = await Promise.all([
+      useVaultStore.getState().loadRecords({ userId: "user-1" }),
+      useVaultStore.getState().loadRecords({ userId: "user-1" }),
+    ]);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(a).toEqual(sample);
+    expect(b).toEqual(sample);
+
+    // Subsequent call within freshness window reuses cache
+    await useVaultStore.getState().loadRecords({ userId: "user-1" });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Force refresh bypasses freshness window
+    await useVaultStore.getState().loadRecords({ userId: "user-1", force: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 });

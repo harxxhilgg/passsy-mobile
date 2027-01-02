@@ -20,18 +20,28 @@ function getShortCommitHash() {
   return shortHash;
 }
 
+function getAppVersion() {
+  const appJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "app.json"), "utf8"));
+  return appJson.expo?.version ?? "0.0.0";
+}
+
 function ensurePrebuildSynced() {
+  const version = getAppVersion();
   const hasGradleHook =
     fs.existsSync(APP_BUILD_GRADLE) &&
     (() => {
       const contents = fs.readFileSync(APP_BUILD_GRADLE, "utf8");
-      return contents.includes("PASSSY_VERSION_CODE") && contents.includes("passsy_git_hash");
+      return (
+        contents.includes("PASSSY_VERSION_CODE") &&
+        contents.includes("passsy_git_hash") &&
+        contents.includes(`versionName "${version}"`)
+      );
     })();
 
   if (hasGradleHook) return;
 
   console.log(
-    "[build-android] Android project is missing build metadata hooks; running expo prebuild...",
+    `[build-android] Android project is out of sync (expected versionName "${version}"); running expo prebuild...`,
   );
   const prebuildResult = spawnSync(
     "bunx",

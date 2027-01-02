@@ -4,6 +4,7 @@ package expo.modules.historylist
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -33,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -226,32 +228,67 @@ fun HistoryListScreenContent(
               )
             }
           } else {
-            Column(
+            Surface(
+              shape = RoundedCornerShape(25.dp),
+              color = Color(colors.surfaceContainer),
+              border = BorderStroke(1.dp, Color(colors.outlineVariant)),
               modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 80.dp),
-              horizontalAlignment = Alignment.CenterHorizontally,
-              verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(top = 24.dp),
             ) {
-              Icon(
-                imageVector = Icons.Rounded.History,
-                contentDescription = null,
-                tint = Color(colors.onSurfaceVariant),
-                modifier = Modifier.size(42.dp),
-              )
-              Text(
-                text = "No activity yet",
-                color = Color(colors.onSurface),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(top = 4.dp),
-              )
-              Text(
-                text = "Password additions, updates, and deletions will appear here.",
-                color = Color(colors.onSurfaceVariant),
-                fontSize = 14.sp,
-                textAlign = TextAlign.Center,
-              )
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+              ) {
+                Box(
+                  modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(colors.surfaceContainerHigh)),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  Icon(
+                    imageVector = Icons.Rounded.History,
+                    contentDescription = null,
+                    tint = Color(colors.onSurfaceVariant),
+                    modifier = Modifier.size(21.dp),
+                  )
+                }
+                Text(
+                  text = if (state.isFiltered) "No matching activity" else "No activity yet",
+                  color = Color(colors.onSurface),
+                  fontSize = 17.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  textAlign = TextAlign.Center,
+                  modifier = Modifier.padding(top = 14.dp),
+                )
+                Text(
+                  text = if (state.isFiltered) {
+                    "No activity matches the selected filter."
+                  } else {
+                    "Your recent vault changes will appear here."
+                  },
+                  color = Color(colors.onSurfaceVariant),
+                  fontSize = 13.5.sp,
+                  textAlign = TextAlign.Center,
+                  modifier = Modifier.padding(top = 5.dp),
+                )
+                if (state.isFiltered) {
+                  TextButton(
+                    onClick = onOpenFilter,
+                    modifier = Modifier.padding(top = 6.dp),
+                  ) {
+                    Text(
+                      text = "Change filter",
+                      color = Color(colors.primary),
+                      fontSize = 13.5.sp,
+                      fontWeight = FontWeight.Medium,
+                    )
+                  }
+                }
+              }
             }
           }
         }
