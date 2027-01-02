@@ -1,6 +1,8 @@
+import { useIsFocused } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -15,9 +17,16 @@ interface BeaconDotProps {
 }
 
 export function BeaconDot({ color, size = 6, duration = 1600 }: BeaconDotProps) {
+  const isFocused = useIsFocused();
   const progress = useSharedValue(0);
 
   useEffect(() => {
+    if (!isFocused) {
+      cancelAnimation(progress);
+      progress.set(0);
+      return;
+    }
+
     progress.set(0);
     progress.set(
       withRepeat(
@@ -29,7 +38,11 @@ export function BeaconDot({ color, size = 6, duration = 1600 }: BeaconDotProps) 
         false,
       ),
     );
-  }, [duration, progress]);
+
+    return () => {
+      cancelAnimation(progress);
+    };
+  }, [duration, isFocused, progress]);
 
   const pulseStyle = useAnimatedStyle(() => {
     const scale = 1 + progress.value * 1.6;

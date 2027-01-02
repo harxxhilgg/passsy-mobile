@@ -16,6 +16,7 @@ import { useAppColors } from "@/hooks/use-app-colors";
 
 const TAB_COUNT = 4;
 const DOCK_PADDING = 9;
+const DOCK_BORDER_WIDTH = 1;
 
 const TAB_CONFIG: Record<
   string,
@@ -60,10 +61,11 @@ export function FloatingTabBar({
   // Scale smoothly so the dock feels well-proportioned on both 6" and 6.7"+ phones.
   const dockWidth = Math.round(Math.min(344, Math.max(296, screenWidth * 0.8)));
   const dockHeight = dockWidth >= 324 ? 68 : 64;
-  const pillWidth = Math.round((dockWidth - DOCK_PADDING * 2) * 0.22);
+  const contentWidth = dockWidth - DOCK_BORDER_WIDTH * 2 - DOCK_PADDING * 2;
+  const pillWidth = Math.round(contentWidth * 0.22);
   const pillHeight = dockHeight - 16;
   const iconSize = dockWidth >= 324 ? 24 : 22;
-  const slotStep = (dockWidth - DOCK_PADDING * 2 - pillWidth) / (TAB_COUNT - 1);
+  const slotStep = (contentWidth - pillWidth) / (TAB_COUNT - 1);
 
   const activeIndex = state.index;
   const translateX = useSharedValue(activeIndex * slotStep);
@@ -90,7 +92,7 @@ export function FloatingTabBar({
     <View pointerEvents="box-none" style={[styles.wrapper, { bottom: bottomOffset }]}>
       <View
         style={[
-          styles.shadow,
+          styles.dockFrame,
           {
             width: dockWidth,
             height: dockHeight,
@@ -179,14 +181,9 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: "center",
   },
-  shadow: {
+  dockFrame: {
     borderRadius: 999,
-    borderWidth: 1,
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.45,
-    shadowRadius: 24,
-    elevation: 12,
+    borderWidth: DOCK_BORDER_WIDTH,
   },
   dock: {
     flex: 1,

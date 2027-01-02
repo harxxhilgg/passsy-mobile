@@ -29,7 +29,9 @@ import {
   ChevronRight,
   FileJson,
   FileSpreadsheet,
+  FileText,
   Info,
+  Search,
   Share,
 } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
@@ -43,6 +45,7 @@ import Animated, {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { NativeDockedSearchBar } from "../../modules/satin-ui";
+import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { SatinSegmentedTabs } from "@/components/ui/satin-segmented-tabs";
 import { getGroupedItemShape } from "@/components/ui/settings-section";
 import { VaultFavicon } from "@/components/vault/vault-favicon";
@@ -53,7 +56,7 @@ import {
   serializeRecordsToCsv,
   serializeRecordsToJson,
 } from "@/lib/import-export";
-import { fetchVaultRecords } from "@/lib/vault";
+import { useAuthStore } from "@/stores/auth-store";
 import { useVaultStore } from "@/stores/vault-store";
 
 type ExportScope = "all" | "selected";
@@ -62,8 +65,9 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export default function ExportScreen() {
   const { isDark, monetActive, seedColor, colors, satin } = useAppColors();
+  const userId = useAuthStore((state) => state.user?.id);
   const records = useVaultStore((state) => state.records);
-  const setRecords = useVaultStore((state) => state.setRecords);
+  const loadRecords = useVaultStore((state) => state.loadRecords);
 
   const [exportScope, setExportScope] = useState<ExportScope>("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -82,12 +86,10 @@ export default function ExportScreen() {
   }));
 
   useEffect(() => {
-    if (records.length === 0) {
-      void fetchVaultRecords()
-        .then((fetched) => setRecords(fetched))
-        .catch(() => {});
+    if (userId) {
+      void loadRecords({ userId }).catch(() => {});
     }
-  }, [records.length, setRecords]);
+  }, [loadRecords, userId]);
 
   const filteredRecords = useMemo(() => {
     const q = filterQuery.trim().toLowerCase();
@@ -226,37 +228,41 @@ export default function ExportScreen() {
 
           {exportScope === "all" ? (
             <View style={styles.allScopeWrap}>
-              <View
-                style={[
-                  styles.summaryCard,
-                  {
-                    backgroundColor: colors.surfaceContainer,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: colors.onSurface,
-                    fontFamily: SANS_FONT.medium,
-                    fontSize: 15,
-                  }}
+              {records.length === 0 ? (
+                <EmptyStateCard
+                  icon={<FileText size={21} color={colors.onSurfaceVariant} strokeWidth={1.75} />}
+                  title="Nothing to export"
+                  description="Add or import passwords before exporting."
+                />
+              ) : (
+                <View
+                  style={[
+                    styles.summaryCard,
+                    {
+                      backgroundColor: colors.surfaceContainer,
+                    },
+                  ]}
                 >
-                  {records.length === 0
-                    ? "No saved passwords to export"
-                    : "Ready to export entire vault"}
-                </Text>
-                <Text
-                  style={{
-                    color: colors.onSurfaceVariant,
-                    fontFamily: SANS_FONT.regular,
-                    fontSize: 13,
-                  }}
-                >
-                  {records.length === 0
-                    ? "Add or import passwords first."
-                    : `All ${records.length} saved record${records.length === 1 ? "" : "s"} will be included.`}
-                </Text>
-              </View>
+                  <Text
+                    style={{
+                      color: colors.onSurface,
+                      fontFamily: SANS_FONT.medium,
+                      fontSize: 15,
+                    }}
+                  >
+                    Ready to export entire vault
+                  </Text>
+                  <Text
+                    style={{
+                      color: colors.onSurfaceVariant,
+                      fontFamily: SANS_FONT.regular,
+                      fontSize: 13,
+                    }}
+                  >
+                    {`All ${records.length} saved record${records.length === 1 ? "" : "s"} will be included.`}
+                  </Text>
+                </View>
+              )}
 
               {renderPlaintextNote()}
             </View>
@@ -316,17 +322,25 @@ export default function ExportScreen() {
               <View style={styles.listFlex}>
                 {filteredRecords.length === 0 ? (
                   <View style={styles.emptyWrap}>
-                    <View style={styles.emptyCenter}>
-                      <Text
-                        style={{
-                          color: colors.onSurfaceVariant,
-                          fontFamily: SANS_FONT.regular,
-                          fontSize: 13.5,
-                        }}
-                      >
-                        {records.length === 0 ? "No saved records" : "No matching records"}
-                      </Text>
-                    </View>
+                    {records.length === 0 ? (
+                      <EmptyStateCard
+                        icon={
+                          <FileText size={21} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                        }
+                        title="No records to select"
+                        description="Add or import passwords to make them available here."
+                        style={{ marginTop: 14 }}
+                      />
+                    ) : (
+                      <EmptyStateCard
+                        icon={
+                          <Search size={21} color={colors.onSurfaceVariant} strokeWidth={1.75} />
+                        }
+                        title="No matching records"
+                        description="Try a different site, email, or username."
+                        style={{ marginTop: 14 }}
+                      />
+                    )}
                     {renderPlaintextNote()}
                   </View>
                 ) : (
@@ -668,11 +682,6 @@ const styles = StyleSheet.create({
   },
   emptyWrap: {
     gap: 16,
-  },
-  emptyCenter: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 40,
   },
   noteWrap: {
     gap: 8,
